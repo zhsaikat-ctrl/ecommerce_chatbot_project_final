@@ -163,7 +163,8 @@ def chat():
         # Simple HTML UI
         return """
         <html><head><title>Chatbot</title></head>
-        <body style='font-family:sans-serif;background:#fafafa;padding:20px'>
+        <body style='font-family:sans-serif;background:linear-gradient(135deg,#fce4ec 0%,#f8bbd0 100%);min-height:100vh;margin:0;padding:20px'>
+        <a href='/' style='display:inline-block;background:#d81b60;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:700;margin-bottom:12px'>&larr; দোকানে ফিরুন</a>
         <h2>🤖 E-commerce Chatbot</h2>
         <form id='f' onsubmit='sendMsg();return false;'>
         <input id='msg' placeholder='Write a message...' style='padding:8px;width:300px'>
