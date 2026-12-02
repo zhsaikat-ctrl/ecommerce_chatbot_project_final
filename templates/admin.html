@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}অ্যাডমিন{% endblock %}
+{% block content %}
+<a class="back-link" href="/">← দোকানে ফিরুন</a>
+<h1 style="font-size:22px;margin:6px 0 14px">⚙️ অ্যাডমিন</h1>
+
+{% if added %}
+<div class="admin-msg">✅ নতুন প্রোডাক্ট যোগ হয়েছে! <a href="/product/{{ added }}" style="color:var(--magenta);font-weight:700">প্রোডাক্টটি দেখুন →</a></div>
+{% endif %}
+{% if deleted %}
+<div class="admin-msg">🗑️ প্রোডাক্টটি মুছে ফেলা হয়েছে।</div>
+{% endif %}
+{% if error == 'duplicate' %}
+<div class="admin-msg err">❌ এই নামের প্রোডাক্ট আগেই আছে। অন্য নাম দিন।</div>
+{% elif error == 'badinput' %}
+<div class="admin-msg err">❌ নাম, সঠিক দাম (০-এর বেশি) ও স্টক (০ বা বেশি) দিন।</div>
+{% elif error == 'notfound' %}
+<div class="admin-msg err">❌ প্রোডাক্টটি পাওয়া যায়নি।</div>
+{% endif %}
+
+<div class="admin-note">⚠️ <b>মনে রাখবেন:</b> অ্যাডমিনে যোগ করা পণ্য সার্ভার রিস্টার্ট বা আপডেট হলে মুছে যেতে পারে — স্থায়ীভাবে যোগ করতে GitHub-এ products.json ফাইলটি আপডেট করতে হয়।</div>
+
+<div class="admin-form">
+  <h2>➕ নতুন প্রোডাক্ট যোগ করুন</h2>
+  <form method="post" action="/admin/add">
+    <label>নাম *</label>
+    <input name="name" type="text" required placeholder="যেমন: রোজ ক্রিম">
+    <label>দাম ৳ *</label>
+    <input name="price" type="number" min="1" step="1" required placeholder="যেমন: 650">
+    <label>পুরনো দাম ৳ <span class="hint">— শুধু আসল ছাড় থাকলে দিন</span></label>
+    <input name="old_price" type="number" min="1" step="1" placeholder="ছাড় না থাকলে খালি রাখুন">
+    <label>স্টক *</label>
+    <input name="stock" type="number" min="0" step="1" required placeholder="যেমন: 20">
+    <label>ক্যাটাগরি</label>
+    <input name="category" type="text" list="catlist" placeholder="যেমন: ফেয়ারনেস">
+    <datalist id="catlist">
+      {% for c in categories %}<option value="{{ c }}">{% endfor %}
+    </datalist>
+    <label>সংক্ষিপ্ত বিবরণ</label>
+    <textarea name="description" placeholder="যেমন: ত্বক উজ্জ্বল করে • 50ml"></textarea>
+    <label>ছবি</label>
+    <select name="image">
+      {% for img in images %}<option value="{{ img }}">{{ img }}</option>{% endfor %}
+    </select>
+    <button class="btn-order" type="submit" style="width:100%;margin-top:14px">✅ প্রোডাক্ট যোগ করুন</button>
+  </form>
+</div>
+
+<div class="admin-form">
+  <h2>📦 বর্তমান প্রোডাক্ট ({{ products|length }}টি)</h2>
+  <table class="admin-table">
+    <tr><th>নাম</th><th>দাম</th><th>স্টক</th><th></th></tr>
+    {% for p in products %}
+    <tr>
+      <td><a href="/product/{{ p.slug }}" style="color:var(--magenta);font-weight:700">{{ p.name }}</a><br><span style="color:var(--muted);font-size:13px">{{ p.category }}</span></td>
+      <td>{{ p.price }}</td>
+      <td>{{ p.stock }}</td>
+      <td><form method="post" action="/admin/delete/{{ p.slug }}" onsubmit="return confirm('{{ p.name }} মুছে ফেলবেন?')"><button class="btn-danger" type="submit">🗑️ মুছুন</button></form></td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="admin-form">
+  <h2>🧾 সাম্প্রতিক অর্ডার ({{ recent_orders|length }}টি)</h2>
+  {% if recent_orders %}
+  <table class="admin-table">
+    <tr><th>অর্ডার</th><th>ক্রেতা</th><th>পণ্য / মোট</th><th>সময়</th></tr>
+    {% for o in recent_orders %}
+    <tr>
+      <td><b>{{ o.order_id }}</b></td>
+      <td>{{ o.user }}<br>📞 {{ o.phone or '—' }}<br><span style="color:#555">{{ o.address or '—' }}</span></td>
+      <td>{{ o.product }} × {{ o.qty }}<br><b>৳{{ o.total }}</b></td>
+      <td style="font-size:13px;color:var(--muted)">{{ o.time[:16] }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p style="color:var(--muted)">এখনো কোনো অর্ডার আসেনি।</p>
+  {% endif %}
+</div>
+{% endblock %}

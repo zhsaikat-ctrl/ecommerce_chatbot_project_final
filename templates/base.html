@@ -45,6 +45,11 @@
   .sort { display: flex; align-items: center; gap: 6px; font-size: 15px; }
   .sort select { font-family: inherit; font-size: 15px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff; max-width: 130px; }
 
+  /* Category filter buttons */
+  .catbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .cat-btn { background: #fff; color: var(--magenta); border: 1.6px solid var(--magenta); border-radius: 20px; padding: 7px 14px; font-size: 14.5px; font-weight: 700; }
+  .cat-btn.active { background: var(--magenta-grad); color: #fff; border-color: transparent; }
+
   /* Product grid */
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   @media (min-width: 768px) { .grid { grid-template-columns: 1fr 1fr 1fr; } }
@@ -100,7 +105,8 @@
   .modal h2 { font-size: 19px; margin-bottom: 6px; }
   .modal .msum { background: #fff5fa; border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: 15px; line-height: 1.6; }
   .modal label { display: block; font-size: 14px; font-weight: 700; margin: 10px 0 5px; }
-  .modal input { width: 100%; padding: 10px; font-size: 15px; font-family: inherit; border: 1.5px solid var(--border); border-radius: 9px; }
+  .modal input, .modal textarea, .modal select { width: 100%; padding: 10px; font-size: 15px; font-family: inherit; border: 1.5px solid var(--border); border-radius: 9px; }
+  .modal textarea { min-height: 74px; resize: vertical; }
   .modal .btn-order { width: 100%; margin-top: 14px; }
   .modal .btn-close { width: 100%; margin-top: 8px; background: #f0f0f0; border: none; border-radius: 10px; padding: 10px; font-size: 15px; font-weight: 700; }
   .order-success { text-align: center; }
@@ -119,6 +125,22 @@
   .detail .desc { text-align: center; color: var(--muted); margin-top: 8px; font-size: 15px; }
   .detail .card-btns { max-width: 420px; margin: 16px auto 0; }
   .back-link { display: inline-block; margin-bottom: 10px; color: var(--magenta); font-weight: 700; font-size: 15px; }
+
+  /* Admin */
+  .admin-form { background: #fff; border-radius: 14px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.06); margin-bottom: 14px; }
+  .admin-form h2 { font-size: 19px; margin-bottom: 10px; }
+  .admin-form label { display: block; font-size: 14px; font-weight: 700; margin: 10px 0 5px; }
+  .admin-form input, .admin-form select, .admin-form textarea { width: 100%; padding: 10px; font-size: 15px; font-family: inherit; border: 1.5px solid var(--border); border-radius: 9px; }
+  .admin-form textarea { min-height: 64px; resize: vertical; }
+  .admin-form .hint { font-size: 13px; color: var(--muted); font-weight: 400; }
+  .admin-note { background: #fff8e1; border: 1px solid #ffe082; border-radius: 10px; padding: 12px 14px; font-size: 14px; line-height: 1.7; margin-bottom: 14px; }
+  .admin-msg { background: #e8f5e9; border: 1px solid #a5d6a7; border-radius: 10px; padding: 12px 14px; font-size: 15px; margin-bottom: 14px; }
+  .admin-msg.err { background: #fdecea; border-color: #ef9a9a; }
+  .admin-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .admin-table th, .admin-table td { border-bottom: 1px solid #f0f0f0; padding: 8px 6px; text-align: left; vertical-align: top; }
+  .admin-table th { color: var(--muted); font-size: 13px; }
+  .btn-danger { background: #fff; color: var(--red); border: 1.5px solid var(--red); border-radius: 8px; padding: 6px 10px; font-size: 13.5px; font-weight: 700; }
+  .btn-danger:hover { background: #fdecea; }
 </style>
 </head>
 <body>
@@ -139,7 +161,7 @@
 <div class="wrap">
   {% block content %}{% endblock %}
   <p class="chat-link">কিছু জানতে চান? <a href="/chat">চ্যাটবটকে জিজ্ঞেস করুন 🤖</a></p>
-  <footer>{{ shop_name }} — অনলাইনে অর্ডার করুন, সহজে কিনুন।</footer>
+  <footer>{{ shop_name }} — অনলাইনে অর্ডার করুন, সহজে কিনুন।<br><a href="/admin" style="color:var(--magenta);font-weight:700">অ্যাডমিন</a></footer>
 </div>
 
 <div class="float-btns">
@@ -168,6 +190,10 @@
       <div class="msum" id="orderSummary"></div>
       <label for="buyerName">আপনার নাম</label>
       <input id="buyerName" type="text" placeholder="যেমন: রহিম উদ্দিন">
+      <label for="buyerPhone">মোবাইল নম্বর</label>
+      <input id="buyerPhone" type="tel" placeholder="01XXXXXXXXX">
+      <label for="buyerAddress">সম্পূর্ণ মেইলিং ঠিকানা</label>
+      <textarea id="buyerAddress" placeholder="বাসা/হোল্ডিং, রোড, এলাকা, থানা, জেলা"></textarea>
       <div class="err" id="orderErr"></div>
       <button class="btn-order" onclick="submitOrder()">অর্ডার নিশ্চিত করুন</button>
       <button class="btn-close" onclick="closeOrderModal()">বাতিল</button>
@@ -251,13 +277,17 @@ function openOrder(slug, fromCart){
 function closeOrderModal(){ document.getElementById('orderModalBg').classList.remove('open'); }
 async function submitOrder(){
   const name = document.getElementById('buyerName').value.trim();
+  const phone = document.getElementById('buyerPhone').value.trim();
+  const address = document.getElementById('buyerAddress').value.trim();
   const err = document.getElementById('orderErr');
   if(!name){ err.textContent = 'অনুগ্রহ করে আপনার নাম লিখুন।'; return; }
+  if(!/^01[3-9]\d{8}$/.test(phone)){ err.textContent = 'সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)।'; return; }
+  if(!address){ err.textContent = 'অনুগ্রহ করে সম্পূর্ণ মেইলিং ঠিকানা লিখুন।'; return; }
   if(!pendingOrder) return;
   err.textContent = '';
   try{
     const r = await fetch('/add_order', {method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({product_name: pendingOrder.name, user: name})});
+      body: JSON.stringify({product_name: pendingOrder.name, user: name, phone: phone, address: address})});
     const j = await r.json();
     if(!r.ok || j.status !== 'success'){ err.textContent = (j && j.message) ? j.message : 'অর্ডার করা যায়নি। আবার চেষ্টা করুন।'; return; }
     if(pendingOrder.fromCart){ cart = cart.filter(i => i.slug !== pendingOrder.slug); saveCart(); renderCart(); }
@@ -280,6 +310,19 @@ function sortGrid(){
   else if(v === 'name') cards.sort((a,b)=> a.dataset.name.localeCompare(b.dataset.name, 'bn'));
   else cards.sort((a,b)=> (+a.dataset.idx) - (+b.dataset.idx));
   cards.forEach(c => grid.appendChild(c));
+}
+let activeCat = 'all';
+function filterGrid(cat){
+  activeCat = cat;
+  const grid = document.getElementById('productGrid');
+  if(grid){
+    Array.from(grid.querySelectorAll('.card')).forEach(c => {
+      c.style.display = (cat === 'all' || c.dataset.category === cat) ? '' : 'none';
+    });
+  }
+  document.querySelectorAll('.cat-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.cat === cat);
+  });
 }
 updateBadge();
 </script>

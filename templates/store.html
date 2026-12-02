@@ -14,9 +14,16 @@
   </div>
 </div>
 
+<div class="catbar">
+  <button class="cat-btn active" data-cat="all" onclick="filterGrid('all')">সব প্রোডাক্ট</button>
+  {% for c in categories %}
+  <button class="cat-btn" data-cat="{{ c }}" onclick="filterGrid('{{ c }}')">{{ c }}</button>
+  {% endfor %}
+</div>
+
 <div class="grid" id="productGrid">
   {% for p in products %}
-  <article class="card" data-idx="{{ loop.index0 }}" data-price="{{ p.price_int }}" data-name="{{ p.name }}">
+  <article class="card" data-idx="{{ loop.index0 }}" data-price="{{ p.price_int }}" data-name="{{ p.name }}" data-category="{{ p.category }}">
     <a href="/product/{{ p.slug }}">
       <div class="card-img">
         <img src="/static/img/{{ p.image }}" alt="{{ p.name }}">
