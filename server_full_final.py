@@ -1,15 +1,19 @@
 # -*- coding: utf-8 -*-
 """
-E-commerce Chatbot — Render Fixed Version
------------------------------------------
-Now supports browser GET /chat (UI)
+E-commerce Chatbot — Storefront Version
+---------------------------------------
+- GET /            : promiislam-style storefront (product grid, cart, order)
+- GET /product/<slug> : product detail + order form
+- GET /invoices/<file> : invoice PDF download
+- /chat (GET/POST) : browser UI + rule-based bot (unchanged)
+- POST /add_order  : create order + invoice PDF + email (unchanged)
 """
 
 import os, json, re, smtplib, requests
 from datetime import datetime, date
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
-from flask import Flask, request, jsonify, render_template_string, send_from_directory
+from flask import Flask, request, jsonify, render_template, render_template_string, send_from_directory, abort
 from dotenv import load_dotenv
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
@@ -25,6 +29,9 @@ EMAIL_USER  = os.getenv("EMAIL_USER", "")
 EMAIL_PASS  = os.getenv("EMAIL_PASS", "")
 TAX_RATE    = float(os.getenv("TAX_RATE", "0.07"))
 LOW_STOCK   = int(os.getenv("LOW_STOCK_THRESHOLD", "3"))
+SHOP_NAME   = os.getenv("SHOP_NAME", "ই-কমার্স শপ")
+WHATSAPP_NUMBER = os.getenv("WHATSAPP_NUMBER", "")  # e.g. 8801XXXXXXXXX
+MESSENGER_URL   = os.getenv("MESSENGER_URL", "")    # e.g. https://m.me/<page>
 
 # ---------- Data ----------
 ORDERS_FILE   = "orders.json"
@@ -51,6 +58,22 @@ def parse_price_any(p):
     return int(s) if s else 0
 
 def price_fmt(x): return f"৳{int(x):,}"
+
+def slugify(name):
+    s = re.sub(r"[^a-z0-9]+", "-", str(name).lower()).strip("-")
+    return s or "product"
+
+def enrich_product(p):
+    """Add computed display fields (never mutates the stored JSON)."""
+    q = dict(p)
+    q["price_int"] = parse_price_any(q.get("price", 0))
+    old = q.get("old_price")
+    # No invented discounts: badge shows ONLY when a real old_price is in products.json
+    q["old_price_int"] = parse_price_any(old) if old else 0
+    q["save"] = max(0, q["old_price_int"] - q["price_int"]) if old else 0
+    q["slug"] = q.get("slug") or slugify(q.get("name", ""))
+    q["image"] = q.get("image") or "accessory.svg"
+    return q
 
 def send_email(subject, body):
     if not (EMAIL_USER and EMAIL_PASS):
@@ -95,16 +118,43 @@ history  = load_json(HISTORY_FILE, [])
 
 if not products:
     products = [
-        {"category":"ল্যাপটপ","name":"HP Pavilion 15","price":"৳65,000","stock":5},
-        {"category":"মোবাইল","name":"Redmi Note 13","price":"৳23,999","stock":8},
-        {"category":"অ্যাক্সেসরিজ","name":"Logitech M331","price":"৳1,799","stock":15}
+        {"category":"ল্যাপটপ","name":"HP Pavilion 15","price":"৳65,000","stock":5,"slug":"hp-pavilion-15","image":"laptop.svg"},
+        {"category":"মোবাইল","name":"Redmi Note 13","price":"৳23,999","stock":8,"slug":"redmi-note-13","image":"mobile.svg"},
+        {"category":"অ্যাক্সেসরিজ","name":"Logitech M331 Silent","price":"৳1,799","stock":15,"slug":"logitech-m331-silent","image":"accessory.svg"}
     ]
     save_json(PRODUCTS_FILE, products)
 
-# ---------- Routes ----------
+def shop_links():
+    wa = f"https://wa.me/{WHATSAPP_NUMBER}" if WHATSAPP_NUMBER else "https://wa.me/"
+    mg = MESSENGER_URL if MESSENGER_URL else "https://m.me/"
+    return wa, mg
+
+# ---------- Storefront ----------
 @app.route("/")
 def home():
-    return "<h2>🛍️ E-commerce Chatbot is running successfully!<br>Go to <a href='/chat'>/chat</a> to interact.</h2>"
+    wa, mg = shop_links()
+    items = [enrich_product(p) for p in products]
+    return render_template("store.html", shop_name=SHOP_NAME,
+                           products=items,
+                           products_json=json.dumps(items, ensure_ascii=False),
+                           whatsapp_url=wa, messenger_url=mg)
+
+@app.route("/product/<slug>")
+def product_detail(slug):
+    wa, mg = shop_links()
+    found = next((enrich_product(p) for p in products
+                  if (p.get("slug") or slugify(p.get("name", ""))) == slug), None)
+    if not found:
+        abort(404)
+    items = [enrich_product(p) for p in products]
+    return render_template("product.html", shop_name=SHOP_NAME,
+                           product=found, products=items,
+                           products_json=json.dumps(items, ensure_ascii=False),
+                           whatsapp_url=wa, messenger_url=mg)
+
+@app.route("/invoices/<path:filename>")
+def invoice_file(filename):
+    return send_from_directory(INVOICES_DIR, filename, as_attachment=False)
 
 # ✅ FIXED: এখন /chat এ গেলে ব্রাউজারে UI খুলবে
 @app.route("/chat", methods=["GET", "POST"])

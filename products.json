@@ -1,5 +1,1 @@
-[
-  {"category":"ল্যাপটপ","name":"HP Pavilion 15","price":"৳65000","stock":5,"description":"Intel i5 • 8/512"},
-  {"category":"মোবাইল","name":"Redmi Note 13","price":"৳23999","stock":8,"description":"6/128 • AMOLED"},
-  {"category":"অ্যাক্সেসরিজ","name":"Logitech M331 Silent","price":"৳1799","stock":15,"description":"Wireless mouse"}
-]
+[{"category":"ল্যাপটপ","description":"Intel i5 • 8/512","image":"laptop.svg","name":"HP Pavilion 15","price":"৳65000","slug":"hp-pavilion-15","stock":5},{"category":"মোবাইল","description":"6/128 • AMOLED","image":"mobile.svg","name":"Redmi Note 13","price":"৳23999","slug":"redmi-note-13","stock":8},{"category":"অ্যাক্সেসরিজ","description":"Wireless mouse","image":"accessory.svg","name":"Logitech M331 Silent","price":"৳1799","slug":"logitech-m331-silent","stock":15}]
