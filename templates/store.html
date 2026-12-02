@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}সব প্রোডাক্ট{% endblock %}
+{% block content %}
+<div class="filterbar">
+  <h1>All Products</h1>
+  <div class="sort">
+    <span>ক্রমানুসার:</span>
+    <select id="sortSelect" onchange="sortGrid()">
+      <option value="default">ডিফল্ট</option>
+      <option value="price-asc">দাম: কম থেকে বেশি</option>
+      <option value="price-desc">দাম: বেশি থেকে কম</option>
+      <option value="name">নাম (অ–হ)</option>
+    </select>
+  </div>
+</div>
+
+<div class="grid" id="productGrid">
+  {% for p in products %}
+  <article class="card" data-idx="{{ loop.index0 }}" data-price="{{ p.price_int }}" data-name="{{ p.name }}">
+    <a href="/product/{{ p.slug }}">
+      <div class="card-img">
+        <img src="/static/img/{{ p.image }}" alt="{{ p.name }}">
+        {% if p.save > 0 %}<span class="save-badge">Save {{ p.save }} BDT</span>{% endif %}
+      </div>
+    </a>
+    <div class="price-row">
+      {% if p.save > 0 %}<span class="old-price">Tk {{ p.old_price_int }}</span>{% endif %}<span class="new-price">Tk {{ p.price_int }}</span>
+    </div>
+    <a href="/product/{{ p.slug }}"><div class="pname">{{ p.name }}</div></a>
+    <div class="pmeta">{{ p.category }} • {{ p.description }}</div>
+    <div class="pmeta">{% if p.stock > 0 %}<span class="stock-ok">স্টকে আছে: {{ p.stock }}টি</span>{% else %}<span class="stock-out">স্টক নেই</span>{% endif %}</div>
+    <div class="card-btns">
+      <button class="btn-cart" onclick="addToCart('{{ p.slug }}')" {% if p.stock <= 0 %}disabled{% endif %}>🛒 কার্টে যোগ করুন</button>
+      <button class="btn-order" onclick="openOrder('{{ p.slug }}')" {% if p.stock <= 0 %}disabled{% endif %}>⚡ অর্ডার করুন</button>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% endblock %}
