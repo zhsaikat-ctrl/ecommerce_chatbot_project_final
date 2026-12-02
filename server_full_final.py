@@ -13,7 +13,7 @@ import os, json, re, smtplib, requests
 from datetime import datetime, date
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
-from flask import Flask, request, jsonify, render_template, render_template_string, send_from_directory, abort
+from flask import Flask, request, jsonify, render_template, render_template_string, send_from_directory, abort, redirect
 from dotenv import load_dotenv
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
@@ -101,6 +101,8 @@ def gen_invoice(order):
     for line in [
         f"Order ID: {order['order_id']}",
         f"User: {order['user']}",
+        f"Phone: {order.get('phone','')}",
+        f"Address: {order.get('address','')}",
         f"Product: {order['product']} (Qty: {order['qty']})",
         f"Total: {price_fmt(order['total'])}",
         f"Status: {order['status']}",
@@ -118,9 +120,12 @@ history  = load_json(HISTORY_FILE, [])
 
 if not products:
     products = [
-        {"category":"ল্যাপটপ","name":"HP Pavilion 15","price":"৳65,000","stock":5,"slug":"hp-pavilion-15","image":"laptop.svg"},
-        {"category":"মোবাইল","name":"Redmi Note 13","price":"৳23,999","stock":8,"slug":"redmi-note-13","image":"mobile.svg"},
-        {"category":"অ্যাক্সেসরিজ","name":"Logitech M331 Silent","price":"৳1,799","stock":15,"slug":"logitech-m331-silent","image":"accessory.svg"}
+        {"category":"ফেয়ারনেস","description":"ত্বক উজ্জ্বল করে • 50ml","name":"ফেয়ারনেস ক্রিম","price":"৳650","stock":20,"slug":"fairness-cream","image":"cream-pink.svg"},
+        {"category":"ময়েশ্চারাইজিং","description":"শুষ্ক ত্বকের জন্য • 50ml","name":"ময়েশ্চারাইজিং ক্রিম","price":"৳550","stock":15,"slug":"moisturizing-cream","image":"cream-blue.svg"},
+        {"category":"নাইট কেয়ার","description":"রাতে ব্যবহারের জন্য • 50ml","name":"নাইট ক্রিম","price":"৳850","stock":12,"slug":"night-cream","image":"cream-purple.svg"},
+        {"category":"সান কেয়ার","description":"SPF 50 • 60ml","name":"সানস্ক্রিন ক্রিম SPF 50","price":"৳750","stock":18,"slug":"sunscreen-cream-spf50","image":"cream-orange.svg"},
+        {"category":"অ্যান্টি-এজিং","description":"বলিরেখা কমায় • 50ml","name":"অ্যান্টি-এজিং ক্রিম","price":"৳1150","stock":10,"slug":"anti-aging-cream","image":"cream-gold.svg"},
+        {"category":"হারবাল","description":"প্রাকৃতিক উপাদান • 50ml","name":"হারবাল হোয়াইটেনিং ক্রিম","price":"৳950","stock":14,"slug":"herbal-whitening-cream","image":"cream-green.svg"}
     ]
     save_json(PRODUCTS_FILE, products)
 
@@ -134,8 +139,9 @@ def shop_links():
 def home():
     wa, mg = shop_links()
     items = [enrich_product(p) for p in products]
+    cats = list(dict.fromkeys(p.get("category") for p in items if p.get("category")))
     return render_template("store.html", shop_name=SHOP_NAME,
-                           products=items,
+                           products=items, categories=cats,
                            products_json=json.dumps(items, ensure_ascii=False),
                            whatsapp_url=wa, messenger_url=mg)
 
@@ -212,6 +218,8 @@ def add_order():
     d = request.get_json() or {}
     name = (d.get("product_name") or "").strip()
     user = (d.get("user") or "guest").strip()
+    phone = (d.get("phone") or "").strip()
+    address = (d.get("address") or "").strip()
     prod = next((p for p in products if p["name"]==name), None)
     if not prod: return jsonify({"status":"fail","message":"Product not found"}), 404
     if prod["stock"] <= 0: return jsonify({"status":"fail","message":"স্টক নেই"}), 400
@@ -221,11 +229,82 @@ def add_order():
     total = round(unit*(1+TAX_RATE))
     oid=f"ORDER{1000+len(orders)+1}"
     now=datetime.now().isoformat()
-    rec={"order_id":oid,"user":user,"product":name,"qty":1,"unit_price":unit,"total":total,"status":"✅ Confirmed","time":now}
+    rec={"order_id":oid,"user":user,"phone":phone,"address":address,"product":name,"qty":1,"unit_price":unit,"total":total,"status":"✅ Confirmed","time":now}
     orders.append(rec); save_json(ORDERS_FILE,orders)
     pdf_rel=gen_invoice(rec)
-    send_email(f"New Order {oid}",f"{user} ordered {name}.")
+    send_email(f"New Order {oid}",f"{user} ordered {name}.\nPhone: {phone}\nAddress: {address}")
     return jsonify({"status":"success","order_id":oid,"invoice":pdf_rel})
+
+# ---------- Admin (simple, no login — Md asked for easy product adding) ----------
+ADMIN_IMAGES = ["cream-pink.svg","cream-blue.svg","cream-purple.svg","cream-orange.svg","cream-gold.svg","cream-green.svg","laptop.svg","mobile.svg","accessory.svg"]
+
+@app.route("/admin")
+def admin_page():
+    wa, mg = shop_links()
+    items = [enrich_product(p) for p in products]
+    cats = list(dict.fromkeys(p.get("category") for p in items if p.get("category")))
+    recent = list(reversed(orders[-20:]))
+    return render_template("admin.html", shop_name=SHOP_NAME,
+                           products=items,
+                           products_json=json.dumps(items, ensure_ascii=False),
+                           whatsapp_url=wa, messenger_url=mg,
+                           categories=cats, images=ADMIN_IMAGES,
+                           recent_orders=recent,
+                           added=request.args.get("added"),
+                           deleted=request.args.get("deleted"),
+                           error=request.args.get("error"))
+
+@app.route("/admin/add", methods=["POST"])
+def admin_add():
+    name = (request.form.get("name") or "").strip()
+    price_s = (request.form.get("price") or "").strip()
+    old_s = (request.form.get("old_price") or "").strip()
+    stock_s = (request.form.get("stock") or "").strip()
+    category = (request.form.get("category") or "").strip()
+    description = (request.form.get("description") or "").strip()
+    image = (request.form.get("image") or "cream-pink.svg").strip()
+    try:
+        price = int(float(price_s))
+    except Exception:
+        price = 0
+    try:
+        stock = int(float(stock_s))
+    except Exception:
+        stock = -1
+    if not name or price <= 0 or stock < 0:
+        return redirect("/admin?error=badinput")
+    # Same name = duplicate product (Bengali names all slugify to the
+    # fallback "product", so the name check is the real duplicate guard).
+    if any((p.get("name") or "").strip().lower() == name.lower() for p in products):
+        return redirect("/admin?error=duplicate")
+    slug = slugify(name)
+    # Keep slugs unique even when several Bengali names share the fallback.
+    base, n = slug, 2
+    while any((p.get("slug") or slugify(p.get("name",""))) == slug for p in products):
+        slug = f"{base}-{n}"
+        n += 1
+    rec = {"name": name, "slug": slug, "price": f"৳{price:,}", "stock": stock,
+           "category": category or "অন্যান্য", "description": description, "image": image}
+    if old_s:
+        try:
+            old = int(float(old_s))
+            if old > price:
+                rec["old_price"] = f"৳{old:,}"
+        except Exception:
+            pass
+    products.append(rec)
+    save_json(PRODUCTS_FILE, products)
+    return redirect(f"/admin?added={slug}")
+
+@app.route("/admin/delete/<slug>", methods=["POST"])
+def admin_delete(slug):
+    global products
+    before = len(products)
+    products = [p for p in products if (p.get("slug") or slugify(p.get("name",""))) != slug]
+    save_json(PRODUCTS_FILE, products)
+    if len(products) < before:
+        return redirect("/admin?deleted=1")
+    return redirect("/admin?error=notfound")
 
 # ---------- Runner ----------
 if __name__ == "__main__":
