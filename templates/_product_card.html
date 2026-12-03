@@ -1,0 +1,36 @@
+{# Shared product card — used by store.html and product.html.
+   Price/stock may be unknown (null): never show an invented amount.
+   Unpriced items get a "message to order" button instead of cart/order. #}
+<article class="card" data-idx="{{ idx }}" data-price="{{ p.price_int }}" data-name="{{ p.name }}" data-category="{{ p.category }}">
+  <a href="/product/{{ p.slug }}">
+    <div class="card-img">
+      <img src="/static/img/{{ p.image }}" alt="{{ p.name }}" loading="lazy">
+      {% if p.save > 0 %}<span class="save-badge">Save {{ p.save }} BDT</span>{% endif %}
+    </div>
+  </a>
+  {% if p.brand %}<div class="pbrand">{{ p.brand }}</div>{% endif %}
+  <div class="price-row">
+    {% if p.has_price %}
+      {% if p.save > 0 %}<span class="old-price">Tk {{ p.old_price_int }}</span>{% endif %}<span class="new-price">Tk {{ p.price_int }}</span>
+    {% else %}
+      <span class="price-unknown">মূল্য জানতে মেসেজ করুন</span>
+    {% endif %}
+  </div>
+  <a href="/product/{{ p.slug }}"><div class="pname">{{ p.name }}</div></a>
+  <div class="pmeta">{{ p.category }}{% if p.description %} • {{ p.description }}{% endif %}</div>
+  <div class="pmeta">
+    {% if p.stock is not none %}
+      {% if p.stock > 0 %}<span class="stock-ok">স্টকে আছে: {{ p.stock }}টি</span>{% else %}<span class="stock-out">স্টক নেই</span>{% endif %}
+    {% else %}
+      <span class="stock-unknown">স্টক জানতে মেসেজ করুন</span>
+    {% endif %}
+  </div>
+  <div class="card-btns">
+    {% if p.has_price and p.in_stock %}
+      <button class="btn-cart" onclick="addToCart('{{ p.slug }}')">🛒 কার্টে যোগ করুন</button>
+      <button class="btn-order" onclick="openOrder('{{ p.slug }}')">⚡ অর্ডার করুন</button>
+    {% else %}
+      <a class="btn-msg" href="{{ messenger_url }}" target="_blank" rel="noopener">💬 মেসেজ করে অর্ডার করুন</a>
+    {% endif %}
+  </div>
+</article>

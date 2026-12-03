@@ -141,6 +141,35 @@
   .admin-table th { color: var(--muted); font-size: 13px; }
   .btn-danger { background: #fff; color: var(--red); border: 1.5px solid var(--red); border-radius: 8px; padding: 6px 10px; font-size: 13.5px; font-weight: 700; }
   .btn-danger:hover { background: #fdecea; }
+
+  /* Sadrul K Beauty — hero / giveaway / stock (soft pink + gold + white) */
+  .hero { background: linear-gradient(135deg, #fff5fa 0%, #ffe3f1 55%, #fff8e7 100%); border: 1px solid #f6c9de; border-radius: 16px; padding: 26px 18px; text-align: center; margin-bottom: 14px; box-shadow: 0 2px 10px rgba(224,33,138,.08); }
+  .hero-eyebrow { font-size: 13.5px; font-weight: 700; color: #b8860b; letter-spacing: 1px; }
+  .hero-title { font-size: 34px; font-weight: 800; color: #3d2b33; margin-top: 6px; letter-spacing: .5px; }
+  .hero-title .hero-k { color: var(--magenta); font-style: italic; }
+  .hero-sub { color: #6b5560; font-size: 15.5px; line-height: 1.7; margin-top: 8px; }
+  .hero-cta { display: inline-block; margin-top: 14px; background: var(--magenta-grad); color: #fff; font-weight: 800; font-size: 15.5px; padding: 11px 22px; border-radius: 24px; box-shadow: 0 3px 10px rgba(209,0,125,.35); }
+  .giveaway { background: #fff; border: 2px solid #f3c969; border-radius: 16px; overflow: hidden; margin-bottom: 14px; box-shadow: 0 2px 10px rgba(184,134,11,.12); }
+  .giveaway img { width: 100%; display: block; }
+  .giveaway-body { padding: 14px 16px 16px; text-align: center; }
+  .giveaway-title { font-size: 20px; font-weight: 800; color: #8a1c5c; }
+  .giveaway-body p { color: #555; font-size: 14.5px; line-height: 1.7; margin-top: 6px; }
+  .giveaway-cta { display: inline-block; margin-top: 10px; background: linear-gradient(135deg, #d4a017, #b8860b); color: #fff; font-weight: 800; font-size: 15px; padding: 10px 20px; border-radius: 24px; }
+  .stocksec { background: #fff; border-radius: 16px; overflow: hidden; margin-top: 16px; box-shadow: 0 1px 6px rgba(0,0,0,.07); display: flex; flex-direction: column; }
+  @media (min-width: 768px) { .stocksec { flex-direction: row; align-items: stretch; } .stocksec-img { flex: 0 0 46%; } }
+  .stocksec-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .stocksec-body { padding: 18px; }
+  .stocksec-body h2 { font-size: 19px; margin-bottom: 8px; }
+  .stocksec-body p { color: #555; font-size: 14.5px; line-height: 1.8; }
+  .stocksec-cta { display: inline-block; margin-top: 12px; background: var(--magenta-grad); color: #fff; font-weight: 800; font-size: 14.5px; padding: 10px 18px; border-radius: 24px; }
+  .price-note { text-align: center; color: var(--muted); font-size: 13.5px; margin: 16px 0 4px; line-height: 1.6; }
+
+  /* Product card extras */
+  .pbrand { text-align: center; font-size: 12.5px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #b8860b; margin-top: 8px; }
+  .price-unknown { font-weight: 800; font-size: 15.5px; color: var(--magenta); }
+  .stock-unknown { color: var(--muted); }
+  .btn-msg { display: block; text-align: center; background: var(--magenta-grad); color: #fff; border-radius: 10px; padding: 10px 6px; font-size: 15px; font-weight: 700; }
+  .btn-msg:hover { opacity: .92; }
 </style>
 </head>
 <body>
@@ -178,7 +207,7 @@
   <div class="drawer-head"><span>🛒 আমার কার্ট</span><button onclick="closeCart()">✕</button></div>
   <div id="cartBody" class="drawer-body"></div>
   <div class="drawer-foot">
-    <div class="drawer-total"><span>মোট</span><span id="cartTotal">৳0</span></div>
+    <div class="drawer-total"><span>মোট</span><span id="cartTotal">—</span></div>
     <button class="btn-order" style="width:100%" onclick="orderFromCart()">⚡ অর্ডার করুন</button>
   </div>
 </aside>
@@ -227,7 +256,7 @@ function updateBadge(){
 function findProduct(slug){ return PRODUCTS.find(p => p.slug === slug); }
 function addToCart(slug){
   const p = findProduct(slug);
-  if(!p || p.stock <= 0) return;
+  if(!p || !p.has_price || !p.in_stock) return;
   const it = cart.find(i => i.slug === slug);
   if(it){ if(it.qty < p.stock) it.qty += 1; }
   else { cart.push({slug: p.slug, name: p.name, price: p.price_int, image: p.image, qty: 1}); }
@@ -246,7 +275,8 @@ function cartTotal(){ return cart.reduce((s,i)=>s+i.price*i.qty,0); }
 function fmt(n){ return '৳' + n.toLocaleString('en-US'); }
 function renderCart(){
   const body = document.getElementById('cartBody');
-  document.getElementById('cartTotal').textContent = fmt(cartTotal());
+  const total = cartTotal();
+  document.getElementById('cartTotal').textContent = total > 0 ? fmt(total) : '—';
   if(!cart.length){ body.innerHTML = '<p class="empty-cart">কার্ট খালি। প্রোডাক্ট যোগ করুন।</p>'; return; }
   body.innerHTML = cart.map(i =>
     '<div class="cart-item">' +
@@ -264,7 +294,7 @@ function orderFromCart(){
 }
 function openOrder(slug, fromCart){
   const p = findProduct(slug);
-  if(!p) return;
+  if(!p || !p.has_price || !p.in_stock) return;
   pendingOrder = {slug: p.slug, name: p.name, price: p.price_int, fromCart: !!fromCart};
   document.getElementById('orderForm').style.display = 'block';
   document.getElementById('orderSuccess').style.display = 'none';

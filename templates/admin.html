@@ -13,24 +13,28 @@
 {% if error == 'duplicate' %}
 <div class="admin-msg err">❌ এই নামের প্রোডাক্ট আগেই আছে। অন্য নাম দিন।</div>
 {% elif error == 'badinput' %}
-<div class="admin-msg err">❌ নাম, সঠিক দাম (০-এর বেশি) ও স্টক (০ বা বেশি) দিন।</div>
+<div class="admin-msg err">❌ নাম দিন। দাম/স্টক খালি রাখা যাবে।</div>
 {% elif error == 'notfound' %}
 <div class="admin-msg err">❌ প্রোডাক্টটি পাওয়া যায়নি।</div>
 {% endif %}
 
-<div class="admin-note">⚠️ <b>মনে রাখবেন:</b> অ্যাডমিনে যোগ করা পণ্য সার্ভার রিস্টার্ট বা আপডেট হলে মুছে যেতে পারে — স্থায়ীভাবে যোগ করতে GitHub-এ products.json ফাইলটি আপডেট করতে হয়।</div>
+<div class="admin-note">📊 <b>প্রোডাক্টের মূল তালিকা products.xlsx (Excel) ফাইলে থাকে।</b> এখানে যোগ/মুছে ফেললে Excel + products.json দুটোই একসাথে আপডেট হয়। Excel-এ সরাসরি বদলে GitHub-এ আপলোড করলেও হবে — সার্ভার চালু হলে Excel থেকেই পড়ে।<br>💡 যেসব পণ্যের <b>মূল্য/স্টক এখনো বসানো হয়নি</b>, সেগুলো দোকানে "মূল্য জানতে মেসেজ করুন" দেখায় এবং মেসেজ-বাটন দিয়ে অর্ডার নেওয়া যায়। মূল্য পেলে Excel-এর দাম কলামে বসিয়ে আবার আপলোড করুন।</div>
 
 <div class="admin-form">
   <h2>➕ নতুন প্রোডাক্ট যোগ করুন</h2>
   <form method="post" action="/admin/add">
     <label>নাম *</label>
     <input name="name" type="text" required placeholder="যেমন: রোজ ক্রিম">
-    <label>দাম ৳ *</label>
-    <input name="price" type="number" min="1" step="1" required placeholder="যেমন: 650">
+    <label>ব্র্যান্ড</label>
+    <input name="brand" type="text" placeholder="যেমন: The Ordinary">
+    <label>সাইজ</label>
+    <input name="size" type="text" placeholder="যেমন: 240ml">
+    <label>দাম ৳ <span class="hint">— খালি রাখলে "মূল্য জানতে মেসেজ করুন" দেখাবে</span></label>
+    <input name="price" type="number" min="1" step="1" placeholder="যেমন: 650">
     <label>পুরনো দাম ৳ <span class="hint">— শুধু আসল ছাড় থাকলে দিন</span></label>
     <input name="old_price" type="number" min="1" step="1" placeholder="ছাড় না থাকলে খালি রাখুন">
-    <label>স্টক *</label>
-    <input name="stock" type="number" min="0" step="1" required placeholder="যেমন: 20">
+    <label>স্টক <span class="hint">— খালি রাখলে "স্টক জানতে মেসেজ করুন" দেখাবে</span></label>
+    <input name="stock" type="number" min="0" step="1" placeholder="যেমন: 20">
     <label>ক্যাটাগরি</label>
     <input name="category" type="text" list="catlist" placeholder="যেমন: ফেয়ারনেস">
     <datalist id="catlist">
@@ -53,8 +57,8 @@
     {% for p in products %}
     <tr>
       <td><a href="/product/{{ p.slug }}" style="color:var(--magenta);font-weight:700">{{ p.name }}</a><br><span style="color:var(--muted);font-size:13px">{{ p.category }}</span></td>
-      <td>{{ p.price }}</td>
-      <td>{{ p.stock }}</td>
+      <td>{% if p.has_price %}{{ p.price }}{% else %}<span style="color:var(--magenta);font-weight:700">মূল্য বসানো হয়নি</span>{% endif %}</td>
+      <td>{% if p.stock is not none %}{{ p.stock }}{% else %}—{% endif %}</td>
       <td><form method="post" action="/admin/delete/{{ p.slug }}" onsubmit="return confirm('{{ p.name }} মুছে ফেলবেন?')"><button class="btn-danger" type="submit">🗑️ মুছুন</button></form></td>
     </tr>
     {% endfor %}

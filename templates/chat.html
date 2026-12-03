@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ shop_name }} — চ্যাটবট</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Noto Sans Bengali", "Hind Siliguri", Arial, sans-serif;
+         background: linear-gradient(135deg, #fce4ec 0%, #f8bbd0 100%);
+         min-height: 100vh; color: #111; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px 12px 24px; }
+  .back { display: inline-block; background: #d81b60; color: #fff; text-decoration: none;
+          padding: 10px 18px; border-radius: 8px; font-weight: 700; margin-bottom: 14px; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  .sub { color: #6b5560; font-size: 14.5px; margin-bottom: 14px; line-height: 1.6; }
+  #chatlog { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+  .msg { max-width: 88%; padding: 11px 14px; border-radius: 14px; font-size: 15.5px; line-height: 1.7; }
+  .msg.user { align-self: flex-end; background: #d81b60; color: #fff; border-bottom-right-radius: 4px; }
+  .msg.bot { align-self: flex-start; background: #fff; border-bottom-left-radius: 4px;
+             box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .msg.bot a { color: #d81b60; font-weight: 700; }
+  .quickbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .bot-cat { background: #fff; color: #d81b60; border: 1.6px solid #d81b60; border-radius: 20px;
+             padding: 8px 15px; font-size: 14.5px; font-weight: 700; font-family: inherit; cursor: pointer; }
+  .bot-cat:hover, .bot-cat.active { background: linear-gradient(135deg, #ff2fa0, #d1007d); color: #fff; border-color: transparent; }
+  .bot-cats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .bot-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .bot-card { background: #fff5fa; border: 1px solid #f6c9de; border-radius: 12px; padding: 10px; text-align: center; }
+  .bot-card img { width: 100%; height: 120px; object-fit: contain; border-radius: 8px; background: #fff; }
+  .bot-card-brand { font-size: 11.5px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #b8860b; margin-top: 6px; }
+  .bot-card-name { font-size: 14.5px; font-weight: 700; margin-top: 2px; line-height: 1.4; }
+  .bot-card-name a { color: #111; text-decoration: none; }
+  .bot-card-meta { font-size: 12.5px; color: #777; margin-top: 2px; }
+  .bot-card-desc { font-size: 12.5px; color: #555; margin-top: 4px; line-height: 1.5; }
+  .bot-card-price { font-size: 13.5px; font-weight: 800; color: #d81b60; margin-top: 6px; }
+  .composer { display: flex; gap: 8px; position: sticky; bottom: 12px; }
+  .composer input { flex: 1; padding: 12px 14px; font-size: 15.5px; font-family: inherit;
+                    border: 1.5px solid #e5b8d0; border-radius: 24px; outline: none; background: #fff; }
+  .composer button { background: linear-gradient(135deg, #ff2fa0, #d1007d); color: #fff; border: none;
+                     border-radius: 24px; padding: 0 22px; font-size: 15.5px; font-weight: 800;
+                     font-family: inherit; cursor: pointer; }
+  .msg-link { text-align: center; margin-top: 16px; font-size: 14px; color: #6b5560; }
+  .msg-link a { color: #d81b60; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/">&larr; দোকানে ফিরুন</a>
+  <h1>🤖 {{ shop_name }} চ্যাটবট</h1>
+  <p class="sub">প্রোডাক্ট খুঁজে দিতে আমি আছি! নিচের ক্যাটাগরি থেকে বেছে নিন, অথবা লিখে জানান — যেমন “ক্রিম দেখান” বা “কি কি প্রোডাক্ট আছে?”।</p>
+
+  <div id="chatlog">
+    <div class="msg bot">আসসালামু আলাইকুম! 👋 আমি <b>{{ shop_name }}</b>-এর চ্যাটবট। আপনি কোন ধরনের পণ্য খুঁজছেন? নিচের ক্যাটাগরি থেকে বেছে নিন।</div>
+  </div>
+
+  <div class="quickbar" id="quickbar">
+    {% for c in categories %}
+    <button type="button" class="bot-cat" onclick="sendMsg('{{ c }}')">{{ c }}</button>
+    {% endfor %}
+    <button type="button" class="bot-cat" onclick="sendMsg('সব প্রোডাক্ট দেখি')">সব প্রোডাক্ট দেখি</button>
+  </div>
+
+  <form class="composer" onsubmit="sendMsg(); return false;">
+    <input id="msg" type="text" placeholder="লিখুন… যেমন: ক্রিম, টোনার, অর্ডার ORDER1001" autocomplete="off">
+    <button type="submit">পাঠান</button>
+  </form>
+
+  <p class="msg-link">অর্ডার করতে চাইলে <a href="{{ messenger_url }}" target="_blank" rel="noopener">মেসেঞ্জারে মেসেজ করুন 💬</a></p>
+</div>
+
+<script>
+const MESSENGER_URL = {{ messenger_url | tojson }};
+const chatlog = document.getElementById('chatlog');
+
+function esc(s){
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+function addMsg(who, html){
+  const el = document.createElement('div');
+  el.className = 'msg ' + who;
+  el.innerHTML = html;
+  chatlog.appendChild(el);
+  window.scrollTo({top: document.body.scrollHeight, behavior: 'smooth'});
+}
+function productCardsHTML(products){
+  if(!products || !products.length) return '';
+  return '<div class="bot-cards">' + products.map(p =>
+    '<div class="bot-card">' +
+      '<a href="' + p.url + '"><img src="' + p.image_url + '" alt=""></a>' +
+      '<div class="bot-card-brand">' + esc(p.brand || '') + '</div>' +
+      '<div class="bot-card-name"><a href="' + p.url + '">' + esc(p.name) + '</a></div>' +
+      '<div class="bot-card-meta">' + esc(p.category) + (p.size ? ' • ' + esc(p.size) : '') + '</div>' +
+      '<div class="bot-card-desc">' + esc(p.description || '') + '</div>' +
+      '<div class="bot-card-price">💬 মূল্য জানতে মেসেজ করুন</div>' +
+    '</div>').join('') + '</div>';
+}
+async function sendMsg(text){
+  const input = document.getElementById('msg');
+  const m = (text !== undefined ? text : input.value).trim();
+  if(!m) return;
+  input.value = '';
+  addMsg('user', esc(m));
+  try{
+    const r = await fetch('/chat', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({message: m, user: 'guest'})});
+    const j = await r.json();
+    let html = j.reply || '';
+    // The reply already contains cards; only add the structured cards when
+    // the reply text does not (e.g. order-status answers have none).
+    if(j.products && j.products.length && html.indexOf('bot-cards') === -1){
+      html += productCardsHTML(j.products);
+    }
+    addMsg('bot', html);
+  }catch(e){
+    addMsg('bot', '⚠️ নেটওয়ার্ক সমস্যা হয়েছে। আবার চেষ্টা করুন।');
+  }
+}
+</script>
+</body>
+</html>

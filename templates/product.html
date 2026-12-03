@@ -7,16 +7,31 @@
     <img src="/static/img/{{ product.image }}" alt="{{ product.name }}">
     {% if product.save > 0 %}<span class="save-badge">Save {{ product.save }} BDT</span>{% endif %}
   </div>
+  {% if product.brand %}<div class="pbrand" style="margin-top:12px">{{ product.brand }}</div>{% endif %}
   <h1>{{ product.name }}</h1>
-  <div class="pmeta">{{ product.category }}</div>
+  <div class="pmeta">{{ product.category }}{% if product.size %} • {{ product.size }}{% endif %}</div>
   <div class="price-row">
-    {% if product.save > 0 %}<span class="old-price">Tk {{ product.old_price_int }}</span>{% endif %}<span class="new-price">Tk {{ product.price_int }}</span>
+    {% if product.has_price %}
+      {% if product.save > 0 %}<span class="old-price">Tk {{ product.old_price_int }}</span>{% endif %}<span class="new-price">Tk {{ product.price_int }}</span>
+    {% else %}
+      <span class="price-unknown">মূল্য জানতে মেসেজ করুন</span>
+    {% endif %}
   </div>
   <p class="desc">{{ product.description }}</p>
-  <div class="pmeta" style="margin-top:6px">{% if product.stock > 0 %}<span class="stock-ok">স্টকে আছে: {{ product.stock }}টি</span>{% else %}<span class="stock-out">স্টক নেই</span>{% endif %}</div>
+  <div class="pmeta" style="margin-top:6px">
+    {% if product.stock is not none %}
+      {% if product.stock > 0 %}<span class="stock-ok">স্টকে আছে: {{ product.stock }}টি</span>{% else %}<span class="stock-out">স্টক নেই</span>{% endif %}
+    {% else %}
+      <span class="stock-unknown">স্টক জানতে মেসেজ করুন</span>
+    {% endif %}
+  </div>
   <div class="card-btns">
-    <button class="btn-cart" onclick="addToCart('{{ product.slug }}')" {% if product.stock <= 0 %}disabled{% endif %}>🛒 কার্টে যোগ করুন</button>
-    <button class="btn-order" onclick="openOrder('{{ product.slug }}')" {% if product.stock <= 0 %}disabled{% endif %}>⚡ অর্ডার করুন</button>
+    {% if product.has_price and product.in_stock %}
+      <button class="btn-cart" onclick="addToCart('{{ product.slug }}')">🛒 কার্টে যোগ করুন</button>
+      <button class="btn-order" onclick="openOrder('{{ product.slug }}')">⚡ অর্ডার করুন</button>
+    {% else %}
+      <a class="btn-msg" href="{{ messenger_url }}" target="_blank" rel="noopener">💬 মেসেজ করে অর্ডার করুন</a>
+    {% endif %}
   </div>
 </div>
 
@@ -26,23 +41,8 @@
 <div class="grid" id="productGrid">
   {% for p in products %}
   {% if p.slug != product.slug %}
-  <article class="card" data-idx="{{ loop.index0 }}" data-price="{{ p.price_int }}" data-name="{{ p.name }}">
-    <a href="/product/{{ p.slug }}">
-      <div class="card-img">
-        <img src="/static/img/{{ p.image }}" alt="{{ p.name }}">
-        {% if p.save > 0 %}<span class="save-badge">Save {{ p.save }} BDT</span>{% endif %}
-      </div>
-    </a>
-    <div class="price-row">
-      {% if p.save > 0 %}<span class="old-price">Tk {{ p.old_price_int }}</span>{% endif %}<span class="new-price">Tk {{ p.price_int }}</span>
-    </div>
-    <a href="/product/{{ p.slug }}"><div class="pname">{{ p.name }}</div></a>
-    <div class="pmeta">{{ p.category }} • {{ p.description }}</div>
-    <div class="card-btns">
-      <button class="btn-cart" onclick="addToCart('{{ p.slug }}')" {% if p.stock <= 0 %}disabled{% endif %}>🛒 কার্টে যোগ করুন</button>
-      <button class="btn-order" onclick="openOrder('{{ p.slug }}')" {% if p.stock <= 0 %}disabled{% endif %}>⚡ অর্ডার করুন</button>
-    </div>
-  </article>
+    {% set idx = loop.index0 %}
+    {% include "_product_card.html" %}
   {% endif %}
   {% endfor %}
 </div>

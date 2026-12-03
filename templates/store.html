@@ -1,14 +1,35 @@
 {% extends "base.html" %}
 {% block title %}সব প্রোডাক্ট{% endblock %}
 {% block content %}
+
+{# Hero — Sadrul K Beauty branding, soft pink + gold + white #}
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-eyebrow">✦ K-Beauty • অরিজিনাল প্রোডাক্ট ✦</div>
+    <h1 class="hero-title">Sadrul <span class="hero-k">K</span> Beauty</h1>
+    <p class="hero-sub">ত্বক আর চুলের যত্নে আসল কোরিয়ান বিউটি প্রোডাক্ট —<br>টোনার, সিরাম, ক্লিনজার, ক্রিম, সানস্ক্রিন ও শ্যাম্পু।</p>
+    <a class="hero-cta" href="#productGrid">🛍️ প্রোডাক্ট দেখুন</a>
+  </div>
+</section>
+
+{# Cash Giveaway — LIVE NOW (2–14 Dec 2026, result 15 Dec) #}
+<section class="giveaway">
+  <a href="{{ messenger_url }}" target="_blank" rel="noopener">
+    <img src="/static/img/giveaway-cash-500.jpg" alt="ক্যাশ গিভঅ্যাওয়ে — ৫০০ টাকা, ২ জন বিজয়ী">
+  </a>
+  <div class="giveaway-body">
+    <div class="giveaway-title">🎉 ক্যাশ গিভঅ্যাওয়ে — ৫০০ টাকা!</div>
+    <p>২ জন বিজয়ী পাবেন ৫০০ টাকা ক্যাশ।<br>প্রতিযোগিতা: <b>২ – ১৪ ডিসেম্বর ২০২৬</b> • ফলাফল: <b>১৫ ডিসেম্বর</b></p>
+    <a class="giveaway-cta" href="{{ messenger_url }}" target="_blank" rel="noopener">💬 মেসেজ করে অংশ নিন</a>
+  </div>
+</section>
+
 <div class="filterbar">
   <h1>All Products</h1>
   <div class="sort">
     <span>ক্রমানুসার:</span>
     <select id="sortSelect" onchange="sortGrid()">
       <option value="default">ডিফল্ট</option>
-      <option value="price-asc">দাম: কম থেকে বেশি</option>
-      <option value="price-desc">দাম: বেশি থেকে কম</option>
       <option value="name">নাম (অ–হ)</option>
     </select>
   </div>
@@ -23,24 +44,22 @@
 
 <div class="grid" id="productGrid">
   {% for p in products %}
-  <article class="card" data-idx="{{ loop.index0 }}" data-price="{{ p.price_int }}" data-name="{{ p.name }}" data-category="{{ p.category }}">
-    <a href="/product/{{ p.slug }}">
-      <div class="card-img">
-        <img src="/static/img/{{ p.image }}" alt="{{ p.name }}">
-        {% if p.save > 0 %}<span class="save-badge">Save {{ p.save }} BDT</span>{% endif %}
-      </div>
-    </a>
-    <div class="price-row">
-      {% if p.save > 0 %}<span class="old-price">Tk {{ p.old_price_int }}</span>{% endif %}<span class="new-price">Tk {{ p.price_int }}</span>
-    </div>
-    <a href="/product/{{ p.slug }}"><div class="pname">{{ p.name }}</div></a>
-    <div class="pmeta">{{ p.category }} • {{ p.description }}</div>
-    <div class="pmeta">{% if p.stock > 0 %}<span class="stock-ok">স্টকে আছে: {{ p.stock }}টি</span>{% else %}<span class="stock-out">স্টক নেই</span>{% endif %}</div>
-    <div class="card-btns">
-      <button class="btn-cart" onclick="addToCart('{{ p.slug }}')" {% if p.stock <= 0 %}disabled{% endif %}>🛒 কার্টে যোগ করুন</button>
-      <button class="btn-order" onclick="openOrder('{{ p.slug }}')" {% if p.stock <= 0 %}disabled{% endif %}>⚡ অর্ডার করুন</button>
-    </div>
-  </article>
+    {% set idx = loop.index0 %}
+    {% include "_product_card.html" %}
   {% endfor %}
 </div>
+
+{# Our stock — authenticity section #}
+<section class="stocksec">
+  <div class="stocksec-img">
+    <img src="/static/img/our-stock.jpg" alt="আমাদের স্টক — অরিজিনাল প্রোডাক্টের বাক্স">
+  </div>
+  <div class="stocksec-body">
+    <h2>📦 আমাদের স্টক — ১০০% অরিজিনাল</h2>
+    <p>আমাদের নিজের স্টক থেকে সরাসরি পণ্য পাঠানো হয়। প্রতিটি প্রোডাক্ট অরিজিনাল — প্যাকেজিং, ব্র্যান্ড ও মান যাচাই করে তারপর অর্ডার নেওয়া হয়। কোনো পণ্য সম্পর্কে জানতে চাইলে মেসেজ করুন, আমরা ছবিসহ বিস্তারিত জানিয়ে দেব।</p>
+    <a class="stocksec-cta" href="{{ messenger_url }}" target="_blank" rel="noopener">💬 মেসেঞ্জারে জানতে চান</a>
+  </div>
+</section>
+
+<p class="price-note">ℹ️ কোনো পণ্যের মূল্য বা স্টক জানতে চাইলে মেসেজ করুন — মূল্য পেলেই এখানে বসিয়ে দেওয়া হবে।</p>
 {% endblock %}
