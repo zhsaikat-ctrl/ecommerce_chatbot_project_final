@@ -66,11 +66,14 @@ def slugify(name):
 def enrich_product(p):
     """Add computed display fields (never mutates the stored JSON)."""
     q = dict(p)
-    q["price_int"] = parse_price_any(q.get("price", 0))
+    # price/stock may be null (unknown) — never invent them. price_int 0 = no price.
+    q["price_int"] = parse_price_any(q.get("price")) if q.get("price") is not None else 0
     old = q.get("old_price")
     # No invented discounts: badge shows ONLY when a real old_price is in products.json
     q["old_price_int"] = parse_price_any(old) if old else 0
     q["save"] = max(0, q["old_price_int"] - q["price_int"]) if old else 0
+    q["has_price"] = q["price_int"] > 0
+    q["in_stock"] = q.get("stock") is not None and q.get("stock") > 0
     q["slug"] = q.get("slug") or slugify(q.get("name", ""))
     q["image"] = q.get("image") or "accessory.svg"
     return q
@@ -113,21 +116,138 @@ def gen_invoice(order):
     c.save()
     return f"invoices/{order['order_id']}.pdf"
 
+# ---------- Product catalogue: Excel sheet is the single source of truth ----------
+# products.xlsx holds the catalogue (নাম, Brand, ক্যাটাগরি, সাইজ, বিবরণ,
+# ছবির ফাইল, দাম, স্টক). The server reads it at startup; products.json is
+# kept in sync automatically and is only a fallback if the sheet (or
+# openpyxl) is missing — so the site grid and the chatbot can never disagree.
+PRODUCTS_XLSX = "products.xlsx"
+
+try:
+    import openpyxl
+    HAS_OPENPYXL = True
+except Exception:
+    openpyxl = None
+    HAS_OPENPYXL = False
+
+XLSX_HEADERS = ["Slug", "নাম", "Brand", "ক্যাটাগরি", "সাইজ", "বিবরণ",
+                "ছবির ফাইল", "দাম", "স্টক"]
+HEADER_KEYS = {
+    "slug": "slug", "নাম": "name", "name": "name",
+    "brand": "brand", "ব্র্যান্ড": "brand",
+    "ক্যাটাগরি": "category", "category": "category",
+    "সাইজ": "size", "size": "size",
+    "বিবরণ": "description", "description": "description",
+    "ছবির ফাইল": "image", "image": "image", "ছবি": "image",
+    "দাম": "price", "price": "price",
+    "স্টক": "stock", "stock": "stock",
+}
+
+def _cell_text(v):
+    if v is None:
+        return ""
+    return str(v).strip() if isinstance(v, str) else v
+
+def _price_from_cell(v):
+    if v is None or (isinstance(v, str) and not v.strip()):
+        return None
+    if isinstance(v, (int, float)):
+        return f"৳{int(v):,}"
+    s = str(v).strip()
+    return s or None
+
+def _stock_from_cell(v):
+    if v is None or (isinstance(v, str) and not v.strip()):
+        return None
+    try:
+        return int(float(v))
+    except Exception:
+        return None
+
+def load_catalog_from_xlsx(path=PRODUCTS_XLSX):
+    """Excel sheet -> product list. None if the sheet/openpyxl is missing."""
+    if not HAS_OPENPYXL or not os.path.exists(path):
+        return None
+    try:
+        wb = openpyxl.load_workbook(path, data_only=True)
+        ws = wb.active
+        rows = list(ws.iter_rows(values_only=True))
+        if not rows:
+            return []
+        header = [str(_cell_text(c)) for c in rows[0]]
+        items = []
+        for r in rows[1:]:
+            if all(v is None or (isinstance(v, str) and not v.strip()) for v in r):
+                continue
+            rec = {"slug": "", "name": "", "brand": "", "category": "অন্যান্য",
+                   "size": "", "description": "", "image": "accessory.svg",
+                   "price": None, "stock": None}
+            for h, v in zip(header, r):
+                key = HEADER_KEYS.get(str(h).strip().lower())
+                if not key:
+                    continue
+                if key == "price":
+                    rec["price"] = _price_from_cell(v)
+                elif key == "stock":
+                    rec["stock"] = _stock_from_cell(v)
+                else:
+                    rec[key] = _cell_text(v)
+            if not rec["name"]:
+                continue
+            if not rec["slug"]:
+                rec["slug"] = slugify(rec["name"])
+            items.append(rec)
+        return items
+    except Exception:
+        return None
+
+def save_catalog_to_xlsx(items, path=PRODUCTS_XLSX):
+    if not HAS_OPENPYXL:
+        return False
+    from openpyxl.styles import Font, PatternFill
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Products"
+    hdr_fill = PatternFill("solid", fgColor="F8BBD0")
+    hdr_font = Font(bold=True)
+    for j, h in enumerate(XLSX_HEADERS, start=1):
+        c = ws.cell(row=1, column=j, value=h)
+        c.fill = hdr_fill
+        c.font = hdr_font
+    widths = [42, 38, 20, 12, 10, 55, 42, 10, 10]
+    for j, w in enumerate(widths, start=1):
+        ws.column_dimensions[openpyxl.utils.get_column_letter(j)].width = w
+    for i, p in enumerate(items, start=2):
+        vals = [p.get("slug", ""), p.get("name", ""), p.get("brand", ""),
+                p.get("category", ""), p.get("size", ""),
+                p.get("description", ""), p.get("image", ""),
+                parse_price_any(p.get("price")) if p.get("price") is not None else None,
+                p.get("stock")]
+        for j, v in enumerate(vals, start=1):
+            ws.cell(row=i, column=j, value=v)
+    wb.save(path)
+    return True
+
+def save_catalog(items):
+    """THE single save path — writes BOTH products.json and products.xlsx."""
+    save_json(PRODUCTS_FILE, items)
+    save_catalog_to_xlsx(items)
+
+def load_catalog():
+    """Load the catalogue: Excel sheet first, products.json fallback."""
+    items = load_catalog_from_xlsx()
+    if items is not None:
+        # Sync the JSON mirror only when the sheet looks sane — a broken
+        # sheet must never wipe the catalogue.
+        if items and all(p.get("name") and p.get("slug") for p in items):
+            save_json(PRODUCTS_FILE, items)
+        return items
+    return load_json(PRODUCTS_FILE, [])
+
 # ---------- Load data ----------
-products = load_json(PRODUCTS_FILE, [])
+products = load_catalog()
 orders   = load_json(ORDERS_FILE, [])
 history  = load_json(HISTORY_FILE, [])
-
-if not products:
-    products = [
-        {"category":"ফেয়ারনেস","description":"ত্বক উজ্জ্বল করে • 50ml","name":"ফেয়ারনেস ক্রিম","price":"৳650","stock":20,"slug":"fairness-cream","image":"cream-pink.svg"},
-        {"category":"ময়েশ্চারাইজিং","description":"শুষ্ক ত্বকের জন্য • 50ml","name":"ময়েশ্চারাইজিং ক্রিম","price":"৳550","stock":15,"slug":"moisturizing-cream","image":"cream-blue.svg"},
-        {"category":"নাইট কেয়ার","description":"রাতে ব্যবহারের জন্য • 50ml","name":"নাইট ক্রিম","price":"৳850","stock":12,"slug":"night-cream","image":"cream-purple.svg"},
-        {"category":"সান কেয়ার","description":"SPF 50 • 60ml","name":"সানস্ক্রিন ক্রিম SPF 50","price":"৳750","stock":18,"slug":"sunscreen-cream-spf50","image":"cream-orange.svg"},
-        {"category":"অ্যান্টি-এজিং","description":"বলিরেখা কমায় • 50ml","name":"অ্যান্টি-এজিং ক্রিম","price":"৳1150","stock":10,"slug":"anti-aging-cream","image":"cream-gold.svg"},
-        {"category":"হারবাল","description":"প্রাকৃতিক উপাদান • 50ml","name":"হারবাল হোয়াইটেনিং ক্রিম","price":"৳950","stock":14,"slug":"herbal-whitening-cream","image":"cream-green.svg"}
-    ]
-    save_json(PRODUCTS_FILE, products)
 
 def shop_links():
     wa = f"https://wa.me/{WHATSAPP_NUMBER}" if WHATSAPP_NUMBER else "https://wa.me/"
@@ -162,56 +282,162 @@ def product_detail(slug):
 def invoice_file(filename):
     return send_from_directory(INVOICES_DIR, filename, as_attachment=False)
 
-# ✅ FIXED: এখন /chat এ গেলে ব্রাউজারে UI খুলবে
+# ---------- Chatbot: product guide ----------
+# Flow (Bengali-first, English also works):
+#   "কি কি প্রোডাক্ট আছে?" -> lists the categories, asks which one
+#   category named (button or typed, Bengali/English) -> that category's
+#   products as cards WITH pictures
+#   product name / brand typed -> that product's card with its photo
+#   ORDER <id> -> order status lookup (unchanged)
+#   anything else -> friendly prompt with the category buttons
+# Prices: NEVER shown as a number — products have no price yet, so every
+# card says "মূল্য জানতে মেসেজ করুন". The JSON also carries a "products"
+# array so the UI can render image cards.
+CATEGORY_ORDER = ["টোনার", "সিরাম", "ক্লিনজার", "ক্রিম", "সানস্ক্রিন", "চুলের যত্ন", "শ্যাম্পু"]
+CATEGORY_ALIASES = {
+    "টোনার": ["toner", "toners", "টোনার"],
+    "সিরাম": ["serum", "serums", "সিরাম"],
+    "ক্লিনজার": ["cleanser", "cleansers", "ক্লিনজার", "ক্লেনজার",
+                 "face wash", "facewash", "ফেসওয়াশ", "ফেস ওয়াশ", "ফোম", "foam"],
+    "ক্রিম": ["cream", "creams", "ক্রিম"],
+    "সানস্ক্রিন": ["sunscreen", "sun screen", "সানস্ক্রিন", "সান স্ক্রিন",
+                  "sunblock", "spf"],
+    "চুলের যত্ন": ["hair", "haircare", "hair care", "চুল", "চুলের যত্ন",
+                  "hair oil", "হেয়ার"],
+    "শ্যাম্পু": ["shampoo", "শ্যাম্পু"],
+}
+ALL_TRIGGERS = ["সব প্রোডাক্ট", "সব দেখি", "সব দেখান", "সবগুলো",
+                "show all", "all products", "all product"]
+LIST_TRIGGERS_BN = ["কি আছে", "কী আছে", "কি কি", "কী কী", "লিস্ট",
+                    "প্রোডাক্ট আছে", "পণ্য আছে", "ক্যাটাগরি",
+                    "কি পাওয়া", "কি পাবো", "কী পাবো", "কি কি আছে"]
+GREETING_WORDS = {"hello", "hi", "হ্যালো", "হাই", "সালাম", "আদাব"}
+
+def ordered_categories():
+    present = list(dict.fromkeys(p.get("category") for p in products if p.get("category")))
+    ordered = [c for c in CATEGORY_ORDER if c in present]
+    return ordered + [c for c in present if c not in ordered]
+
+def match_category_exact(text):
+    t = text.strip().lower()
+    for cat in ordered_categories():
+        if t == cat.lower() or t in [a.lower() for a in CATEGORY_ALIASES.get(cat, [])]:
+            return cat
+    return None
+
+def match_category_contains(text):
+    t = text.lower()
+    for cat in ordered_categories():
+        for a in [cat] + CATEGORY_ALIASES.get(cat, []):
+            if a.lower() in t:
+                return cat
+    return None
+
+def product_api(p):
+    q = enrich_product(p)
+    return {"name": q["name"], "brand": q.get("brand", ""),
+            "category": q.get("category", ""), "size": q.get("size", ""),
+            "description": q.get("description", ""),
+            "image_url": "/static/img/" + q["image"], "slug": q["slug"],
+            "url": "/product/" + q["slug"]}
+
+def product_cards_html(items, intro):
+    cards = []
+    for p in items:
+        q = enrich_product(p)
+        size_txt = (" • " + q["size"]) if q.get("size") else ""
+        cards.append(
+            '<div class="bot-card">'
+            f'<a href="/product/{q["slug"]}"><img src="/static/img/{q["image"]}" alt=""></a>'
+            f'<div class="bot-card-brand">{q.get("brand", "")}</div>'
+            f'<div class="bot-card-name"><a href="/product/{q["slug"]}">{q["name"]}</a></div>'
+            f'<div class="bot-card-meta">{q.get("category", "")}{size_txt}</div>'
+            f'<div class="bot-card-desc">{q.get("description", "")}</div>'
+            '<div class="bot-card-price">💬 মূল্য জানতে মেসেজ করুন</div>'
+            '</div>')
+    return intro + '<div class="bot-cards">' + "".join(cards) + "</div>"
+
+def categories_buttons_html():
+    btns = "".join(
+        f'<button type="button" class="bot-cat" onclick="sendMsg(\'{c}\')">{c}</button>'
+        for c in ordered_categories())
+    return f'<div class="bot-cats">{btns}</div>'
+
+def categories_reply():
+    cats = " • ".join(ordered_categories())
+    return ("🛍️ <b>আমাদের ক্যাটাগরি:</b><br>" + cats +
+            "<br><br>কোন ক্যাটাগরির পণ্য দেখতে চান? নিচের বোতামে চাপ দিন অথবা লিখে জানান।"
+            + categories_buttons_html())
+
 @app.route("/chat", methods=["GET", "POST"])
 def chat():
     if request.method == "GET":
-        # Simple HTML UI
-        return """
-        <html><head><title>Chatbot</title></head>
-        <body style='font-family:sans-serif;background:linear-gradient(135deg,#fce4ec 0%,#f8bbd0 100%);min-height:100vh;margin:0;padding:20px'>
-        <a href='/' style='display:inline-block;background:#d81b60;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:700;margin-bottom:12px'>&larr; দোকানে ফিরুন</a>
-        <h2>🤖 E-commerce Chatbot</h2>
-        <form id='f' onsubmit='sendMsg();return false;'>
-        <input id='msg' placeholder='Write a message...' style='padding:8px;width:300px'>
-        <button>Send</button></form>
-        <div id='chat' style='margin-top:20px'></div>
-        <script>
-        async function sendMsg(){
-          let m=document.getElementById('msg').value;
-          document.getElementById('msg').value='';
-          let d=await fetch('/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:m,user:'guest'})});
-          let j=await d.json();
-          let c=document.getElementById('chat');
-          c.innerHTML+="<p><b>You:</b> "+m+"<br><b>Bot:</b> "+j.reply+"</p>";
-        }
-        </script>
-        </body></html>
-        """
-    # POST method (AI reply)
+        wa, mg = shop_links()
+        return render_template("chat.html", shop_name=SHOP_NAME,
+                               categories=ordered_categories(),
+                               whatsapp_url=wa, messenger_url=mg)
+    # POST method (bot reply)
     data = request.get_json() or {}
     msg  = (data.get("message") or "").strip()
     user = (data.get("user") or "guest").strip()
     if not msg:
-        return jsonify({"reply":"🙂 কিছু লিখুন"})
-    up = msg.upper()
-    reply = ""
-    if "ORDER" in up:
-        oid = next((t for t in up.split() if t.startswith("ORDER")), "")
-        found = next((o for o in orders if o["order_id"].upper()==oid), None)
-        reply = found["status"] if found else "❌ অর্ডার পাওয়া যায়নি।"
-    elif "লিস্ট" in msg or "list" in msg.lower():
-        items="".join([f"<li>{p['category']} — <b>{p['name']}</b> ({p['price']})</li>" for p in products])
-        reply=f"<b>প্রোডাক্ট লিস্ট:</b><ul>{items}</ul>"
+        return jsonify({"reply": "🙂 কিছু লিখুন", "products": []})
+    low = msg.lower()
+    reply, shown = "", []
+    if "ORDER" in msg.upper():
+        m = re.search(r"ORDER\d+", msg.upper())
+        oid = m.group(0) if m else next(
+            (t for t in msg.upper().split() if t.startswith("ORDER")), "")
+        found = next((o for o in orders if o["order_id"].upper() == oid), None)
+        reply = found["status"] if found else "❌ অর্ডার পাওয়া যায়নি।"
+    elif any(t in low for t in ALL_TRIGGERS) or low in ("সব", "all"):
+        shown = list(products)
+        reply = product_cards_html(
+            shown, f"<b>আমাদের সব প্রোডাক্ট ({len(shown)}টি):</b><br>"
+                   "যেকোনো পণ্যের দাম জানতে মেসেজ করুন।")
+    elif (any(t in low for t in LIST_TRIGGERS_BN)
+          or re.search(r"\blist\b", low) or "category" in low
+          or "আসসালামু আলাইকুম" in msg
+          or any(w.strip("!।.,?") in GREETING_WORDS for w in low.split())):
+        reply = categories_reply()
     else:
-        found = next((p for p in products if p["name"].lower() in msg.lower()), None)
+        found = next((p for p in products
+                      if p["name"].strip().lower() == low
+                      or p["name"].lower() in low), None)
         if found:
-            reply = f"{found['name']} - {found['price']} (স্টক: {found['stock']})"
+            shown = [found]
+            reply = product_cards_html(shown, "<b>এই পণ্যটি পেয়েছি:</b>")
         else:
-            reply = "🤖 আমি সাহায্য করতে প্রস্তুত! প্রোডাক্টের নাম বলুন।"
-    history.append({"time": datetime.now().isoformat(), "user": user, "msg": msg, "bot": reply})
+            cat = match_category_exact(low) or match_category_contains(low)
+            if cat:
+                shown = [p for p in products if p.get("category") == cat]
+                reply = product_cards_html(
+                    shown, f"<b>{cat} — {len(shown)}টি পণ্য:</b>"
+                           "<br>পছন্দের পণ্যটিতে চাপ দিলে বিস্তারিত দেখতে পাবেন। দাম জানতে মেসেজ করুন।")
+            else:
+                brand_hits = [p for p in products
+                              if p.get("brand") and p["brand"].lower() in low]
+                if brand_hits:
+                    shown = brand_hits
+                    reply = product_cards_html(
+                        shown, f"<b>{brand_hits[0]['brand']} — {len(shown)}টি পণ্য:</b>")
+                else:
+                    words = [w for w in re.split(r"[^\w\u0980-\u09FF]+", low) if len(w) >= 3]
+                    hits = [p for p in products
+                            if any(w in p["name"].lower() for w in words)]
+                    if hits:
+                        shown = hits
+                        reply = product_cards_html(
+                            shown, "<b>আপনার খোঁজের সাথে মিলেছে:</b>")
+                    else:
+                        reply = ("🤖 বুঝতে পারিনি — তবে সাহায্য করতে পারি! 😊<br>"
+                                 "নিচের ক্যাটাগরি থেকে বেছে নিন, অথবা পণ্যের নাম লিখুন।"
+                                 + categories_reply())
+    history.append({"time": datetime.now().isoformat(), "user": user,
+                    "msg": msg, "bot": reply[:800]})
     save_json(HISTORY_FILE, history[-400:])
-    return jsonify({"reply": reply})
+    return jsonify({"reply": reply,
+                    "products": [product_api(p) for p in shown]})
 
 @app.route("/add_order", methods=["POST"])
 def add_order():
@@ -222,9 +448,12 @@ def add_order():
     address = (d.get("address") or "").strip()
     prod = next((p for p in products if p["name"]==name), None)
     if not prod: return jsonify({"status":"fail","message":"Product not found"}), 404
-    if prod["stock"] <= 0: return jsonify({"status":"fail","message":"স্টক নেই"}), 400
+    # No price or no stock info yet: this product is message-to-order only.
+    if prod.get("price") is None or parse_price_any(prod.get("price")) <= 0:
+        return jsonify({"status":"fail","message":"এই পণ্যের মূল্য এখনো বসানো হয়নি — মেসেজ করে অর্ডার করুন।"}), 400
+    if prod.get("stock") is None or prod["stock"] <= 0: return jsonify({"status":"fail","message":"স্টক নেই"}), 400
     prod["stock"] -= 1
-    save_json(PRODUCTS_FILE, products)
+    save_catalog(products)
     unit = parse_price_any(prod["price"])
     total = round(unit*(1+TAX_RATE))
     oid=f"ORDER{1000+len(orders)+1}"
@@ -236,7 +465,7 @@ def add_order():
     return jsonify({"status":"success","order_id":oid,"invoice":pdf_rel})
 
 # ---------- Admin (simple, no login — Md asked for easy product adding) ----------
-ADMIN_IMAGES = ["cream-pink.svg","cream-blue.svg","cream-purple.svg","cream-orange.svg","cream-gold.svg","cream-green.svg","laptop.svg","mobile.svg","accessory.svg"]
+ADMIN_IMAGES = ["ordinary-glycolic-toner.jpg","boj-glow-serum.jpg","cosrx-salicylic-cleanser.jpg","essance-pearl-whitening-cream.jpg","melanox-glutathione-tone-up-cream.jpg","arencia-vitamin-c-booster-shot.jpg","boj-dynasty-cream.jpg","sun-bears-active-protect-milk.jpg","rice-water-bright-cleanser.jpg","aestura-atobarrier-365-cream.jpg","anua-heartleaf-77-toner.jpg","holika-holika-biotin-hair-oil.jpg","medicube-kojic-turmeric-cream.jpg","mise-en-scene-perfect-serum-shampoo.jpg","beplain-mung-bean-cleansing-foam.jpg","giveaway-cash-500.jpg","our-stock.jpg","cream-pink.svg","cream-blue.svg","cream-purple.svg","cream-orange.svg","cream-gold.svg","cream-green.svg","laptop.svg","mobile.svg","accessory.svg"]
 
 @app.route("/admin")
 def admin_page():
@@ -257,21 +486,32 @@ def admin_page():
 @app.route("/admin/add", methods=["POST"])
 def admin_add():
     name = (request.form.get("name") or "").strip()
+    brand = (request.form.get("brand") or "").strip()
+    size = (request.form.get("size") or "").strip()
     price_s = (request.form.get("price") or "").strip()
     old_s = (request.form.get("old_price") or "").strip()
     stock_s = (request.form.get("stock") or "").strip()
     category = (request.form.get("category") or "").strip()
     description = (request.form.get("description") or "").strip()
     image = (request.form.get("image") or "cream-pink.svg").strip()
-    try:
-        price = int(float(price_s))
-    except Exception:
-        price = 0
-    try:
-        stock = int(float(stock_s))
-    except Exception:
-        stock = -1
-    if not name or price <= 0 or stock < 0:
+    # Price/stock are OPTIONAL — blank means "ask by message" (never invent).
+    price = None
+    if price_s:
+        try:
+            v = int(float(price_s))
+            if v > 0:
+                price = f"৳{v:,}"
+        except Exception:
+            pass
+    stock = None
+    if stock_s:
+        try:
+            v = int(float(stock_s))
+            if v >= 0:
+                stock = v
+        except Exception:
+            pass
+    if not name:
         return redirect("/admin?error=badinput")
     # Same name = duplicate product (Bengali names all slugify to the
     # fallback "product", so the name check is the real duplicate guard).
@@ -283,17 +523,18 @@ def admin_add():
     while any((p.get("slug") or slugify(p.get("name",""))) == slug for p in products):
         slug = f"{base}-{n}"
         n += 1
-    rec = {"name": name, "slug": slug, "price": f"৳{price:,}", "stock": stock,
+    rec = {"name": name, "slug": slug, "brand": brand, "size": size,
+           "price": price, "stock": stock,
            "category": category or "অন্যান্য", "description": description, "image": image}
-    if old_s:
+    if old_s and price:
         try:
             old = int(float(old_s))
-            if old > price:
+            if old > parse_price_any(price):
                 rec["old_price"] = f"৳{old:,}"
         except Exception:
             pass
     products.append(rec)
-    save_json(PRODUCTS_FILE, products)
+    save_catalog(products)
     return redirect(f"/admin?added={slug}")
 
 @app.route("/admin/delete/<slug>", methods=["POST"])
@@ -301,7 +542,7 @@ def admin_delete(slug):
     global products
     before = len(products)
     products = [p for p in products if (p.get("slug") or slugify(p.get("name",""))) != slug]
-    save_json(PRODUCTS_FILE, products)
+    save_catalog(products)
     if len(products) < before:
         return redirect("/admin?deleted=1")
     return redirect("/admin?error=notfound")

@@ -1,1 +1,167 @@
-[{"category":"ফেয়ারনেস","description":"ত্বক উজ্জ্বল করে • 50ml","image":"cream-pink.svg","name":"ফেয়ারনেস ক্রিম","price":"৳650","slug":"fairness-cream","stock":20},{"category":"ময়েশ্চারাইজিং","description":"শুষ্ক ত্বকের জন্য • 50ml","image":"cream-blue.svg","name":"ময়েশ্চারাইজিং ক্রিম","price":"৳550","slug":"moisturizing-cream","stock":15},{"category":"নাইট কেয়ার","description":"রাতে ব্যবহারের জন্য • 50ml","image":"cream-purple.svg","name":"নাইট ক্রিম","price":"৳850","slug":"night-cream","stock":12},{"category":"সান কেয়ার","description":"SPF 50 • 60ml","image":"cream-orange.svg","name":"সানস্ক্রিন ক্রিম SPF 50","price":"৳750","slug":"sunscreen-cream-spf50","stock":18},{"category":"অ্যান্টি-এজিং","description":"বলিরেখা কমায় • 50ml","image":"cream-gold.svg","name":"অ্যান্টি-এজিং ক্রিম","price":"৳1150","slug":"anti-aging-cream","stock":10},{"category":"হারবাল","description":"প্রাকৃতিক উপাদান • 50ml","image":"cream-green.svg","name":"হারবাল হোয়াইটেনিং ক্রিম","price":"৳950","slug":"herbal-whitening-cream","stock":14}]
+[
+  {
+    "slug": "ordinary-glycolic-acid-toner",
+    "name": "গ্লাইকলিক অ্যাসিড ৭% টোনিং সলিউশন",
+    "brand": "The Ordinary",
+    "category": "টোনার",
+    "size": "240ml",
+    "description": "এক্সফোলিয়েটিং টোনার • pH ~3.6 • 240ml",
+    "image": "ordinary-glycolic-toner.jpg",
+    "price": null,
+    "stock": null
+  },
+  {
+    "slug": "boj-glow-serum",
+    "name": "গ্লো সিরাম (প্রোপোলিস + নিয়াসিনামাইড)",
+    "brand": "Beauty of Joseon",
+    "category": "সিরাম",
+    "size": "",
+    "description": "প্রোপোলিস + নিয়াসিনামাইড • গ্লো সিরাম",
+    "image": "boj-glow-serum.jpg",
+    "price": null,
+    "stock": null
+  },
+  {
+    "slug": "cosrx-salicylic-acid-cleanser",
+    "name": "স্যালিসিলিক অ্যাসিড ডেইলি জেন্টল ক্লিনজার",
+    "brand": "COSRX",
+    "category": "ক্লিনজার",
+    "size": "50ml",
+    "description": "স্যালিসিলিক অ্যাসিড ০.৫% • ডেইলি জেন্টল ক্লিনজার • 50ml",
+    "image": "cosrx-salicylic-cleanser.jpg",
+    "price": null,
+    "stock": null
+  },
+  {
+    "slug": "essance-pearl-whitening-cream",
+    "name": "পার্ল হোয়াইটেনিং ক্রিম",
+    "brand": "ESSANCE",
+    "category": "ক্রিম",
+    "size": "10ml",
+    "description": "পার্ল হোয়াইটেনিং ক্রিম • 10ml",
+    "image": "essance-pearl-whitening-cream.jpg",
+    "price": null,
+    "stock": null
+  },
+  {
+    "slug": "melanox-glutathione-tone-up-cream",
+    "name": "গ্লুটাথিওন ব্রাইটেনিং টোন আপ ক্রিম",
+    "brand": "Melanox",
+    "category": "ক্রিম",
+    "size": "",
+    "description": "গ্লুটাথিওন ব্রাইটেনিং টোন আপ ক্রিম",
+    "image": "melanox-glutathione-tone-up-cream.jpg",
+    "price": null,
+    "stock": null
+  },
+  {
+    "slug": "arencia-vitamin-c-booster-shot",
+    "name": "ভিটামিন সি বুস্টার শট ক্রিম",
+    "brand": "Arencia",
+    "category": "ক্রিম",
+    "size": "",
+    "description": "ভিটামিন সি বুস্টার শট • ফেস ও আই ক্রিম ময়েশ্চারাইজার",
+    "image": "arencia-vitamin-c-booster-shot.jpg",
+    "price": null,
+    "stock": null
+  },
+  {
+    "slug": "boj-dynasty-cream",
+    "name": "ডাইনাস্টি ক্রিম",
+    "brand": "Beauty of Joseon",
+    "category": "ক্রিম",
+    "size": "",
+    "description": "রাইস ব্রান ওয়াটার, জিনসেং, স্কোয়ালেন ও নিয়াসিনামাইড • সব ধরনের ত্বকের জন্য",
+    "image": "boj-dynasty-cream.jpg",
+    "price": null,
+    "stock": null
+  },
+  {
+    "slug": "sun-bears-active-protect-milk",
+    "name": "সান বিয়ার্স অ্যাক্টিভ প্রোটেক্ট মিল্ক SPF 50+",
+    "brand": "Sun Bears",
+    "category": "সানস্ক্রিন",
+    "size": "",
+    "description": "SPF 50+ PA++++ • হালকা ও নন-গ্রিজি • ট্রাভেল ফ্রেন্ডলি সাইজ",
+    "image": "sun-bears-active-protect-milk.jpg",
+    "price": null,
+    "stock": null
+  },
+  {
+    "slug": "rice-water-bright-foaming-cleanser",
+    "name": "রাইস ওয়াটার ব্রাইট ফোমিং ক্লিনজার",
+    "brand": "Rice Water Bright",
+    "category": "ক্লিনজার",
+    "size": "300ml",
+    "description": "ডিপ ক্লিনজিং • ব্রাইট স্কিন • ময়েশ্চারাইজিং • 300ml",
+    "image": "rice-water-bright-cleanser.jpg",
+    "price": null,
+    "stock": null
+  },
+  {
+    "slug": "aestura-atobarrier-365-hydro-soothing-cream",
+    "name": "আটোবারিয়ার ৩৬৫ হাইড্রো সুদিং ক্রিম",
+    "brand": "AESTURA",
+    "category": "ক্রিম",
+    "size": "",
+    "description": "রিফ্রেশিং হাইড্রেশন • স্কিন ব্যারিয়ার কেয়ার",
+    "image": "aestura-atobarrier-365-cream.jpg",
+    "price": null,
+    "stock": null
+  },
+  {
+    "slug": "anua-heartleaf-77-soothing-toner",
+    "name": "হার্টলিফ ৭৭+ সুদিং টোনার",
+    "brand": "Anua",
+    "category": "টোনার",
+    "size": "40ml",
+    "description": "হার্টলিফ ৭৭% + হায়ালুরন • কামিং ও ডিপ হাইড্রেশন • 40ml",
+    "image": "anua-heartleaf-77-toner.jpg",
+    "price": null,
+    "stock": null
+  },
+  {
+    "slug": "holika-holika-biotin-damage-care-oil",
+    "name": "বায়োটিন ড্যামেজ কেয়ার অয়েল সিরাম",
+    "brand": "Holika Holika",
+    "category": "চুলের যত্ন",
+    "size": "",
+    "description": "চুলের ড্যামেজ কেয়ার অয়েল সিরাম • ভিটামিন বি৭",
+    "image": "holika-holika-biotin-hair-oil.jpg",
+    "price": null,
+    "stock": null
+  },
+  {
+    "slug": "medicube-kojic-acid-turmeric-cream",
+    "name": "কোজিক অ্যাসিড টারমারিক ভিটা ক্যাপসুল ক্রিম",
+    "brand": "Medicube",
+    "category": "ক্রিম",
+    "size": "55g",
+    "description": "কোজিক অ্যাসিড + টারমারিক • ব্রাইটেনিং ও ডার্ক স্পট কেয়ার • 55g",
+    "image": "medicube-kojic-turmeric-cream.jpg",
+    "price": null,
+    "stock": null
+  },
+  {
+    "slug": "mise-en-scene-perfect-serum-shampoo",
+    "name": "পারফেক্ট সিরাম অরিজিনাল শ্যাম্পু",
+    "brand": "Mise en Scene",
+    "category": "শ্যাম্পু",
+    "size": "",
+    "description": "পারফেক্ট সিরাম অরিজিনাল শ্যাম্পু",
+    "image": "mise-en-scene-perfect-serum-shampoo.jpg",
+    "price": null,
+    "stock": null
+  },
+  {
+    "slug": "beplain-mung-bean-cleansing-foam",
+    "name": "মাং বিন ক্লিনজিং ফোম",
+    "brand": "beplain",
+    "category": "ক্লিনজার",
+    "size": "",
+    "description": "মাং বিন ক্লিনজিং ফোম • জেন্টল ডেইলি ক্লিনজার",
+    "image": "beplain-mung-bean-cleansing-foam.jpg",
+    "price": null,
+    "stock": null
+  }
+]
