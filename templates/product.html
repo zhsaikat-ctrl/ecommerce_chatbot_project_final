@@ -1,10 +1,12 @@
 {% extends "base.html" %}
-{% block title %}{{ product.name }}{% endblock %}
+{% block title %}{{ product.name }} — গল্প ও জীবন বইঘর{% endblock %}
+{% block meta_description %}{{ product.name }} — {{ product.description }} মোঃ জাহাঙ্গীর আলমের বই, গল্প ও জীবন বইঘরে।{% endblock %}
+{% block canonical_path %}/product/{{ product.slug }}{% endblock %}
 {% block content %}
-<a class="back-link" href="/">← সব প্রোডাক্ট</a>
+<a class="back-link" href="/">← সব বই</a>
 <div class="detail">
   <div class="detail-img">
-    <img src="/static/img/{{ product.image }}" alt="{{ product.name }}">
+    <img src="/static/img/{{ product.image }}" alt="{{ product.name }} বইয়ের প্রচ্ছদ — {{ product.category }}">
     {% if product.save > 0 %}<span class="save-badge">Save {{ product.save }} BDT</span>{% endif %}
   </div>
   {% if product.brand %}<div class="pbrand" style="margin-top:12px">{{ product.brand }}</div>{% endif %}
@@ -12,9 +14,9 @@
   <div class="pmeta">{{ product.category }}{% if product.size %} • {{ product.size }}{% endif %}</div>
   <div class="price-row">
     {% if product.has_price %}
-      {% if product.save > 0 %}<span class="old-price">Tk {{ product.old_price_int }}</span>{% endif %}<span class="new-price">Tk {{ product.price_int }}</span>
+      {% if product.save > 0 %}<span class="old-price">৳{{ product.old_price_int }}</span>{% endif %}<span class="new-price">৳{{ product.price_int }}</span>
     {% else %}
-      <span class="price-unknown">মূল্য জানতে মেসেজ করুন</span>
+      {% if p.link is defined and p.link %}<span class="price-unknown">দাম প্ল্যাটফর্মের পেজে দেখুন</span>{% elif product is defined and product.link %}<span class="price-unknown">দাম প্ল্যাটফর্মের পেজে দেখুন</span>{% else %}<span class="price-unknown">মূল্য জানতে মেসেজ করুন</span>{% endif %}
     {% endif %}
   </div>
   <p class="desc">{{ product.description }}</p>
@@ -22,13 +24,17 @@
     {% if product.stock is not none %}
       {% if product.stock > 0 %}<span class="stock-ok">স্টকে আছে: {{ product.stock }}টি</span>{% else %}<span class="stock-out">স্টক নেই</span>{% endif %}
     {% else %}
-      <span class="stock-unknown">স্টক জানতে মেসেজ করুন</span>
+      {% if p.link is defined and p.link %}<span class="stock-ok">অনলাইনে পাওয়া যাচ্ছে</span>{% elif product is defined and product.link %}<span class="stock-ok">অনলাইনে পাওয়া যাচ্ছে</span>{% else %}<span class="stock-unknown">মেসেজে অর্ডার নেওয়া হয়</span>{% endif %}
     {% endif %}
   </div>
   <div class="card-btns">
     {% if product.has_price and product.in_stock %}
       <button class="btn-cart" onclick="addToCart('{{ product.slug }}')">🛒 কার্টে যোগ করুন</button>
       <button class="btn-order" onclick="openOrder('{{ product.slug }}')">⚡ অর্ডার করুন</button>
+    {% elif p.link is defined and p.link %}
+      <a class="btn-msg" href="{{ p.link }}" target="_blank" rel="noopener">📖 {{ p.brand }}-এ বইটি দেখুন</a>
+    {% elif product is defined and product.link %}
+      <a class="btn-msg" href="{{ product.link }}" target="_blank" rel="noopener">📖 {{ product.brand }}-এ বইটি দেখুন</a>
     {% else %}
       <a class="btn-msg" href="{{ messenger_url }}" target="_blank" rel="noopener">💬 মেসেজ করে অর্ডার করুন</a>
     {% endif %}
@@ -36,7 +42,7 @@
 </div>
 
 <div class="filterbar" style="margin-top:14px">
-  <h1>আরও প্রোডাক্ট</h1>
+  <h2 style="font-size:18px;font-weight:600">আরও বই</h2>
 </div>
 <div class="grid" id="productGrid">
   {% for p in products %}

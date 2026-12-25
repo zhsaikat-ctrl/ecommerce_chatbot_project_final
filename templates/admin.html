@@ -5,26 +5,26 @@
 <h1 style="font-size:22px;margin:6px 0 14px">⚙️ অ্যাডমিন</h1>
 
 {% if added %}
-<div class="admin-msg">✅ নতুন প্রোডাক্ট যোগ হয়েছে! <a href="/product/{{ added }}" style="color:var(--magenta);font-weight:700">প্রোডাক্টটি দেখুন →</a></div>
+<div class="admin-msg">✅ নতুন বই যোগ হয়েছে! <a href="/product/{{ added }}" style="color:var(--magenta);font-weight:700">বইটি দেখুন →</a></div>
 {% endif %}
 {% if deleted %}
-<div class="admin-msg">🗑️ প্রোডাক্টটি মুছে ফেলা হয়েছে।</div>
+<div class="admin-msg">🗑️ বইটি মুছে ফেলা হয়েছে।</div>
 {% endif %}
 {% if error == 'duplicate' %}
-<div class="admin-msg err">❌ এই নামের প্রোডাক্ট আগেই আছে। অন্য নাম দিন।</div>
+<div class="admin-msg err">❌ এই নামের বই আগেই আছে। অন্য নাম দিন।</div>
 {% elif error == 'badinput' %}
 <div class="admin-msg err">❌ নাম দিন। দাম/স্টক খালি রাখা যাবে।</div>
 {% elif error == 'notfound' %}
-<div class="admin-msg err">❌ প্রোডাক্টটি পাওয়া যায়নি।</div>
+<div class="admin-msg err">❌ বইটি পাওয়া যায়নি।</div>
 {% endif %}
 
-<div class="admin-note">📊 <b>প্রোডাক্টের মূল তালিকা products.xlsx (Excel) ফাইলে থাকে।</b> এখানে যোগ/মুছে ফেললে Excel + products.json দুটোই একসাথে আপডেট হয়। Excel-এ সরাসরি বদলে GitHub-এ আপলোড করলেও হবে — সার্ভার চালু হলে Excel থেকেই পড়ে।<br>💡 যেসব পণ্যের <b>মূল্য/স্টক এখনো বসানো হয়নি</b>, সেগুলো দোকানে "মূল্য জানতে মেসেজ করুন" দেখায় এবং মেসেজ-বাটন দিয়ে অর্ডার নেওয়া যায়। মূল্য পেলে Excel-এর দাম কলামে বসিয়ে আবার আপলোড করুন।</div>
+<div class="admin-note">📊 <b>বইের মূল তালিকা products.xlsx (Excel) ফাইলে থাকে।</b> এখানে যোগ/মুছে ফেললে Excel + products.json দুটোই একসাথে আপডেট হয়। Excel-এ সরাসরি বদলে GitHub-এ আপলোড করলেও হবে — সার্ভার চালু হলে Excel থেকেই পড়ে।<br>💡 যেসব বইের <b>মূল্য/স্টক এখনো বসানো হয়নি</b>, সেগুলো দোকানে "মূল্য জানতে মেসেজ করুন" দেখায় এবং মেসেজ-বাটন দিয়ে অর্ডার নেওয়া যায়। মূল্য পেলে Excel-এর দাম কলামে বসিয়ে আবার আপলোড করুন।</div>
 
 <div class="admin-form">
-  <h2>➕ নতুন প্রোডাক্ট যোগ করুন</h2>
+  <h2>➕ নতুন বই যোগ করুন</h2>
   <form method="post" action="/admin/add">
     <label>নাম *</label>
-    <input name="name" type="text" required placeholder="যেমন: রোজ ক্রিম">
+    <input name="name" type="text" required placeholder="যেমন: নতুন বইয়ের নাম">
     <label>ব্র্যান্ড</label>
     <input name="brand" type="text" placeholder="যেমন: The Ordinary">
     <label>সাইজ</label>
@@ -42,16 +42,18 @@
     </datalist>
     <label>সংক্ষিপ্ত বিবরণ</label>
     <textarea name="description" placeholder="যেমন: ত্বক উজ্জ্বল করে • 50ml"></textarea>
+      <label>প্ল্যাটফর্মের লিংক <span class="hint">(Kobo/Gumroad ইত্যাদি; মেসেজে অর্ডার হলে খালি রাখুন)</span></label>
+      <input type="url" name="link" placeholder="https://...">
     <label>ছবি</label>
     <select name="image">
       {% for img in images %}<option value="{{ img }}">{{ img }}</option>{% endfor %}
     </select>
-    <button class="btn-order" type="submit" style="width:100%;margin-top:14px">✅ প্রোডাক্ট যোগ করুন</button>
+    <button class="btn-order" type="submit" style="width:100%;margin-top:14px">✅ বই যোগ করুন</button>
   </form>
 </div>
 
 <div class="admin-form">
-  <h2>📦 বর্তমান প্রোডাক্ট ({{ products|length }}টি)</h2>
+  <h2>📦 বর্তমান বই ({{ products|length }}টি)</h2>
   <table class="admin-table">
     <tr><th>নাম</th><th>দাম</th><th>স্টক</th><th></th></tr>
     {% for p in products %}
@@ -69,7 +71,7 @@
   <h2>🧾 সাম্প্রতিক অর্ডার ({{ recent_orders|length }}টি)</h2>
   {% if recent_orders %}
   <table class="admin-table">
-    <tr><th>অর্ডার</th><th>ক্রেতা</th><th>পণ্য / মোট</th><th>সময়</th></tr>
+    <tr><th>অর্ডার</th><th>ক্রেতা</th><th>বই / মোট</th><th>সময়</th></tr>
     {% for o in recent_orders %}
     <tr>
       <td><b>{{ o.order_id }}</b></td>

@@ -3,20 +3,26 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{{ shop_name }} — {% block title %}সব প্রোডাক্ট{% endblock %}</title>
+<title>{% block title %}গল্প ও জীবন বইঘর — মোঃ জাহাঙ্গীর আলমের বই{% endblock %}</title>
+<meta name="description" content="{% block meta_description %}মোঃ জাহাঙ্গীর আলমের বইয়ের নিজস্ব বইঘর — বাংলা উপন্যাস «বিজয়া কিংবা বিভার গল্প», «প্রম্পটের জাদু» ইবুক, English AI বই ও ছোটগল্প এক জায়গায়।{% endblock %}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ self.title() }}">
+<meta property="og:description" content="{{ self.meta_description() }}">
+<meta property="og:site_name" content="{{ shop_name }}">
+<link rel="canonical" href="https://ecommerce-chatbot-project-final-3.onrender.com{% block canonical_path %}/{% endblock %}">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
-    --magenta: #e0218a;
-    --magenta-dark: #b8006b;
-    --magenta-grad: linear-gradient(135deg, #ff2fa0, #d1007d);
+    --magenta: #7a3b21;
+    --magenta-dark: #5d2a16;
+    --magenta-grad: linear-gradient(135deg, #9a5a2e, #6d2e1f);
     --green: #22a447;
-    --bg: #f2f2f2;
-    --card: #ffffff;
-    --text: #111111;
-    --muted: #777777;
+    --bg: #faf3e7;
+    --card: #fffdf8;
+    --text: #2e2018;
+    --muted: #7a6a5c;
     --red: #e53935;
-    --border: #e5e5e5;
+    --border: #e8dcc8;
   }
   body { font-family: "Noto Sans Bengali", "Hind Siliguri", Arial, sans-serif; background: var(--bg); color: var(--text); }
   a { text-decoration: none; color: inherit; }
@@ -54,7 +60,7 @@
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   @media (min-width: 768px) { .grid { grid-template-columns: 1fr 1fr 1fr; } }
   .card { background: var(--card); border-radius: 14px; padding: 12px 12px 14px; box-shadow: 0 1px 4px rgba(0,0,0,.06); display: flex; flex-direction: column; }
-  .card-img { position: relative; background: radial-gradient(circle at 50% 55%, #ffe3f1 0%, #fff 68%); border-radius: 10px; overflow: hidden; }
+  .card-img { position: relative; background: radial-gradient(circle at 50% 55%, #f3e3c3 0%, #fffdf8 68%); border-radius: 10px; overflow: hidden; }
   .card-img img { width: 100%; height: 170px; object-fit: contain; display: block; padding: 10px; }
   .save-badge { position: absolute; right: 8px; bottom: 8px; background: var(--green); color: #fff; font-size: 12.5px; font-weight: 700; padding: 5px 10px; border-radius: 20px; white-space: nowrap; }
   .price-row { margin-top: 10px; text-align: center; font-size: 17px; }
@@ -65,7 +71,7 @@
   .stock-ok { color: var(--green); } .stock-out { color: var(--red); }
   .card-btns { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
   .btn-cart { background: #fff; color: var(--magenta); border: 1.6px solid var(--magenta); border-radius: 10px; padding: 9px 6px; font-size: 15px; font-weight: 700; }
-  .btn-cart:hover { background: #fff0f8; }
+  .btn-cart:hover { background: #faf0dd; }
   .btn-order { background: var(--magenta-grad); color: #fff; border: none; border-radius: 10px; padding: 10px 6px; font-size: 15px; font-weight: 700; }
   .btn-order:disabled, .btn-cart:disabled { opacity: .45; cursor: not-allowed; }
 
@@ -89,7 +95,7 @@
   .drawer-head button { background: none; border: none; font-size: 22px; }
   .drawer-body { flex: 1; overflow-y: auto; padding: 12px 16px; }
   .cart-item { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f0f0f0; align-items: center; }
-  .cart-item img { width: 56px; height: 56px; object-fit: contain; background: #fff5fa; border-radius: 8px; }
+  .cart-item img { width: 56px; height: 56px; object-fit: contain; background: #faf0dd; border-radius: 8px; }
   .cart-item .ci-name { font-weight: 700; font-size: 14.5px; }
   .cart-item .ci-price { color: var(--muted); font-size: 13.5px; margin-top: 2px; }
   .qty { display: flex; align-items: center; gap: 8px; margin-left: auto; }
@@ -103,7 +109,7 @@
   .modal-bg.open { display: flex; }
   .modal { background: #fff; border-radius: 14px; width: min(420px, 100%); padding: 20px; }
   .modal h2 { font-size: 19px; margin-bottom: 6px; }
-  .modal .msum { background: #fff5fa; border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: 15px; line-height: 1.6; }
+  .modal .msum { background: #faf0dd; border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: 15px; line-height: 1.6; }
   .modal label { display: block; font-size: 14px; font-weight: 700; margin: 10px 0 5px; }
   .modal input, .modal textarea, .modal select { width: 100%; padding: 10px; font-size: 15px; font-family: inherit; border: 1.5px solid var(--border); border-radius: 9px; }
   .modal textarea { min-height: 74px; resize: vertical; }
@@ -117,7 +123,7 @@
 
   /* Product detail */
   .detail { background: #fff; border-radius: 14px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
-  .detail-img { position: relative; background: radial-gradient(circle at 50% 55%, #ffe3f1 0%, #fff 68%); border-radius: 12px; }
+  .detail-img { position: relative; background: radial-gradient(circle at 50% 55%, #f3e3c3 0%, #fffdf8 68%); border-radius: 12px; }
   .detail-img img { width: 100%; height: 260px; object-fit: contain; padding: 16px; display: block; }
   .detail h1 { font-size: 22px; margin-top: 14px; text-align: center; }
   .detail .pmeta { font-size: 14.5px; }
@@ -142,26 +148,12 @@
   .btn-danger { background: #fff; color: var(--red); border: 1.5px solid var(--red); border-radius: 8px; padding: 6px 10px; font-size: 13.5px; font-weight: 700; }
   .btn-danger:hover { background: #fdecea; }
 
-  /* Sadrul K Beauty — hero / giveaway / stock (soft pink + gold + white) */
-  .hero { background: linear-gradient(135deg, #fff5fa 0%, #ffe3f1 55%, #fff8e7 100%); border: 1px solid #f6c9de; border-radius: 16px; padding: 26px 18px; text-align: center; margin-bottom: 14px; box-shadow: 0 2px 10px rgba(224,33,138,.08); }
+  /* Book shop hero */
+  .hero { background: linear-gradient(135deg, #fffaf0 0%, #f3e3c3 55%, #e9d3ae 100%); border: 1px solid #d9bd8a; border-radius: 16px; padding: 26px 18px; text-align: center; margin-bottom: 14px; box-shadow: 0 2px 10px rgba(109,46,31,.10); }
   .hero-eyebrow { font-size: 13.5px; font-weight: 700; color: #b8860b; letter-spacing: 1px; }
-  .hero-title { font-size: 34px; font-weight: 800; color: #3d2b33; margin-top: 6px; letter-spacing: .5px; }
-  .hero-title .hero-k { color: var(--magenta); font-style: italic; }
-  .hero-sub { color: #6b5560; font-size: 15.5px; line-height: 1.7; margin-top: 8px; }
-  .hero-cta { display: inline-block; margin-top: 14px; background: var(--magenta-grad); color: #fff; font-weight: 800; font-size: 15.5px; padding: 11px 22px; border-radius: 24px; box-shadow: 0 3px 10px rgba(209,0,125,.35); }
-  .giveaway { background: #fff; border: 2px solid #f3c969; border-radius: 16px; overflow: hidden; margin-bottom: 14px; box-shadow: 0 2px 10px rgba(184,134,11,.12); }
-  .giveaway img { width: 100%; display: block; }
-  .giveaway-body { padding: 14px 16px 16px; text-align: center; }
-  .giveaway-title { font-size: 20px; font-weight: 800; color: #8a1c5c; }
-  .giveaway-body p { color: #555; font-size: 14.5px; line-height: 1.7; margin-top: 6px; }
-  .giveaway-cta { display: inline-block; margin-top: 10px; background: linear-gradient(135deg, #d4a017, #b8860b); color: #fff; font-weight: 800; font-size: 15px; padding: 10px 20px; border-radius: 24px; }
-  .stocksec { background: #fff; border-radius: 16px; overflow: hidden; margin-top: 16px; box-shadow: 0 1px 6px rgba(0,0,0,.07); display: flex; flex-direction: column; }
-  @media (min-width: 768px) { .stocksec { flex-direction: row; align-items: stretch; } .stocksec-img { flex: 0 0 46%; } }
-  .stocksec-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .stocksec-body { padding: 18px; }
-  .stocksec-body h2 { font-size: 19px; margin-bottom: 8px; }
-  .stocksec-body p { color: #555; font-size: 14.5px; line-height: 1.8; }
-  .stocksec-cta { display: inline-block; margin-top: 12px; background: var(--magenta-grad); color: #fff; font-weight: 800; font-size: 14.5px; padding: 10px 18px; border-radius: 24px; }
+  .hero-title { font-size: 34px; font-weight: 800; color: #4a2c17; margin-top: 6px; letter-spacing: .5px; }
+  .hero-sub { color: #6b5340; font-size: 15.5px; line-height: 1.7; margin-top: 8px; }
+  .hero-cta { display: inline-block; margin-top: 14px; background: var(--magenta-grad); color: #fff; font-weight: 800; font-size: 15.5px; padding: 11px 22px; border-radius: 24px; box-shadow: 0 3px 10px rgba(109,46,31,.35); }
   .price-note { text-align: center; color: var(--muted); font-size: 13.5px; margin: 16px 0 4px; line-height: 1.6; }
 
   /* Product card extras */
@@ -176,7 +168,7 @@
 <div class="topstrip"></div>
 <header>
   <a class="logo" href="/">
-    <span class="logo-mark">{{ shop_name[:1] }}</span>
+    <span class="logo-mark">📚</span>
     <span class="logo-name">{{ shop_name }}</span>
   </a>
   <div class="head-icons">
@@ -190,7 +182,7 @@
 <div class="wrap">
   {% block content %}{% endblock %}
   <p class="chat-link">কিছু জানতে চান? <a href="/chat">চ্যাটবটকে জিজ্ঞেস করুন 🤖</a></p>
-  <footer>{{ shop_name }} — অনলাইনে অর্ডার করুন, সহজে কিনুন।<br><a href="/admin" style="color:var(--magenta);font-weight:700">অ্যাডমিন</a></footer>
+  <footer>{{ shop_name }} — লেখক মোঃ জাহাঙ্গীর আলমের নিজস্ব বইঘর।<br>লেখকের ব্লগ: <a href="https://zhsoykot.blogspot.com/" target="_blank" rel="noopener" style="color:var(--magenta);font-weight:700">স্বপ্নচারী পথিক</a> • <a href="https://smartdigitalguidebd.blogspot.com/" target="_blank" rel="noopener" style="color:var(--magenta);font-weight:700">Smart Digital Guide</a><br><a href="/admin" style="color:var(--magenta);font-weight:700">অ্যাডমিন</a></footer>
 </div>
 
 <div class="float-btns">
@@ -277,7 +269,7 @@ function renderCart(){
   const body = document.getElementById('cartBody');
   const total = cartTotal();
   document.getElementById('cartTotal').textContent = total > 0 ? fmt(total) : '—';
-  if(!cart.length){ body.innerHTML = '<p class="empty-cart">কার্ট খালি। প্রোডাক্ট যোগ করুন।</p>'; return; }
+  if(!cart.length){ body.innerHTML = '<p class="empty-cart">কার্ট খালি। বই যোগ করুন।</p>'; return; }
   body.innerHTML = cart.map(i =>
     '<div class="cart-item">' +
       '<img src="/static/img/' + i.image + '" alt="">' +
