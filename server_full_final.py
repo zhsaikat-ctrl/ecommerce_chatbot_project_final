@@ -29,7 +29,8 @@ EMAIL_USER  = os.getenv("EMAIL_USER", "")
 EMAIL_PASS  = os.getenv("EMAIL_PASS", "")
 TAX_RATE    = float(os.getenv("TAX_RATE", "0.07"))
 LOW_STOCK   = int(os.getenv("LOW_STOCK_THRESHOLD", "3"))
-SHOP_NAME   = os.getenv("SHOP_NAME", "ই-কমার্স শপ")
+# Book shop name is fixed here so an old SHOP_NAME env value cannot rename it.
+SHOP_NAME   = os.getenv("SHOP_NAME_BOOKSHOP", "গল্প ও জীবন বইঘর")
 WHATSAPP_NUMBER = os.getenv("WHATSAPP_NUMBER", "")  # e.g. 8801XXXXXXXXX
 MESSENGER_URL   = os.getenv("MESSENGER_URL", "")    # e.g. https://m.me/<page>
 
@@ -131,7 +132,7 @@ except Exception:
     HAS_OPENPYXL = False
 
 XLSX_HEADERS = ["Slug", "নাম", "Brand", "ক্যাটাগরি", "সাইজ", "বিবরণ",
-                "ছবির ফাইল", "দাম", "স্টক"]
+                "ছবির ফাইল", "দাম", "স্টক", "লিংক"]
 HEADER_KEYS = {
     "slug": "slug", "নাম": "name", "name": "name",
     "brand": "brand", "ব্র্যান্ড": "brand",
@@ -141,6 +142,7 @@ HEADER_KEYS = {
     "ছবির ফাইল": "image", "image": "image", "ছবি": "image",
     "দাম": "price", "price": "price",
     "স্টক": "stock", "stock": "stock",
+    "লিংক": "link", "link": "link", "url": "link",
 }
 
 def _cell_text(v):
@@ -181,7 +183,7 @@ def load_catalog_from_xlsx(path=PRODUCTS_XLSX):
                 continue
             rec = {"slug": "", "name": "", "brand": "", "category": "অন্যান্য",
                    "size": "", "description": "", "image": "accessory.svg",
-                   "price": None, "stock": None}
+                   "price": None, "stock": None, "link": ""}
             for h, v in zip(header, r):
                 key = HEADER_KEYS.get(str(h).strip().lower())
                 if not key:
@@ -214,7 +216,7 @@ def save_catalog_to_xlsx(items, path=PRODUCTS_XLSX):
         c = ws.cell(row=1, column=j, value=h)
         c.fill = hdr_fill
         c.font = hdr_font
-    widths = [42, 38, 20, 12, 10, 55, 42, 10, 10]
+    widths = [42, 38, 20, 12, 10, 55, 42, 10, 10, 50]
     for j, w in enumerate(widths, start=1):
         ws.column_dimensions[openpyxl.utils.get_column_letter(j)].width = w
     for i, p in enumerate(items, start=2):
@@ -222,7 +224,7 @@ def save_catalog_to_xlsx(items, path=PRODUCTS_XLSX):
                 p.get("category", ""), p.get("size", ""),
                 p.get("description", ""), p.get("image", ""),
                 parse_price_any(p.get("price")) if p.get("price") is not None else None,
-                p.get("stock")]
+                p.get("stock"), p.get("link", "")]
         for j, v in enumerate(vals, start=1):
             ws.cell(row=i, column=j, value=v)
     wb.save(path)
@@ -293,23 +295,16 @@ def invoice_file(filename):
 # Prices: NEVER shown as a number — products have no price yet, so every
 # card says "মূল্য জানতে মেসেজ করুন". The JSON also carries a "products"
 # array so the UI can render image cards.
-CATEGORY_ORDER = ["টোনার", "সিরাম", "ক্লিনজার", "ক্রিম", "সানস্ক্রিন", "চুলের যত্ন", "শ্যাম্পু"]
+CATEGORY_ORDER = ["বাংলা বই", "English বই", "ছোটগল্প"]
 CATEGORY_ALIASES = {
-    "টোনার": ["toner", "toners", "টোনার"],
-    "সিরাম": ["serum", "serums", "সিরাম"],
-    "ক্লিনজার": ["cleanser", "cleansers", "ক্লিনজার", "ক্লেনজার",
-                 "face wash", "facewash", "ফেসওয়াশ", "ফেস ওয়াশ", "ফোম", "foam"],
-    "ক্রিম": ["cream", "creams", "ক্রিম"],
-    "সানস্ক্রিন": ["sunscreen", "sun screen", "সানস্ক্রিন", "সান স্ক্রিন",
-                  "sunblock", "spf"],
-    "চুলের যত্ন": ["hair", "haircare", "hair care", "চুল", "চুলের যত্ন",
-                  "hair oil", "হেয়ার"],
-    "শ্যাম্পু": ["shampoo", "শ্যাম্পু"],
+    "বাংলা বই": ["বাংলা", "বাংলা বই", "উপন্যাস", "novel", "bangla", "bengali"],
+    "English বই": ["english", "ইংরেজি", "ai বই", "ফ্রিল্যান্স", "freelancer", "freelancers"],
+    "ছোটগল্প": ["ছোটগল্প", "গল্প", "story", "stories", "short story", "রোমান্স", "romance"],
 }
-ALL_TRIGGERS = ["সব প্রোডাক্ট", "সব দেখি", "সব দেখান", "সবগুলো",
-                "show all", "all products", "all product"]
+ALL_TRIGGERS = ["সব বই", "সব প্রোডাক্ট", "সব দেখি", "সব দেখান", "সবগুলো",
+                "show all", "all books", "all products", "all product"]
 LIST_TRIGGERS_BN = ["কি আছে", "কী আছে", "কি কি", "কী কী", "লিস্ট",
-                    "প্রোডাক্ট আছে", "পণ্য আছে", "ক্যাটাগরি",
+                    "বই আছে", "কি বই", "কী বই", "প্রোডাক্ট আছে", "পণ্য আছে", "ক্যাটাগরি",
                     "কি পাওয়া", "কি পাবো", "কী পাবো", "কি কি আছে"]
 GREETING_WORDS = {"hello", "hi", "হ্যালো", "হাই", "সালাম", "আদাব"}
 
@@ -339,7 +334,7 @@ def product_api(p):
             "category": q.get("category", ""), "size": q.get("size", ""),
             "description": q.get("description", ""),
             "image_url": "/static/img/" + q["image"], "slug": q["slug"],
-            "url": "/product/" + q["slug"]}
+            "link": q.get("link", ""), "url": "/product/" + q["slug"]}
 
 def product_cards_html(items, intro):
     cards = []
@@ -348,13 +343,17 @@ def product_cards_html(items, intro):
         size_txt = (" • " + q["size"]) if q.get("size") else ""
         cards.append(
             '<div class="bot-card">'
-            f'<a href="/product/{q["slug"]}"><img src="/static/img/{q["image"]}" alt=""></a>'
+            f'<a href="/product/{q["slug"]}"><img src="/static/img/{q["image"]}" alt="{q["name"]} বইয়ের প্রচ্ছদ"></a>'
             f'<div class="bot-card-brand">{q.get("brand", "")}</div>'
             f'<div class="bot-card-name"><a href="/product/{q["slug"]}">{q["name"]}</a></div>'
             f'<div class="bot-card-meta">{q.get("category", "")}{size_txt}</div>'
             f'<div class="bot-card-desc">{q.get("description", "")}</div>'
-            '<div class="bot-card-price">💬 মূল্য জানতে মেসেজ করুন</div>'
-            '</div>')
+            + ('<div class="bot-card-price">দাম: ' + price_fmt(q["price_int"]) + ' — অর্ডার মেসেজে</div>'
+             if q["has_price"] else
+             '<div class="bot-card-price">📖 দাম প্ল্যাটফর্মের পেজে দেখুন</div>')
+            + (f'<div class="bot-card-price"><a href="{q["link"]}" target="_blank" rel="noopener">প্ল্যাটফর্মে বইটি দেখুন →</a></div>'
+               if q.get("link") else '')
+            + '</div>')
     return intro + '<div class="bot-cards">' + "".join(cards) + "</div>"
 
 def categories_buttons_html():
@@ -365,8 +364,8 @@ def categories_buttons_html():
 
 def categories_reply():
     cats = " • ".join(ordered_categories())
-    return ("🛍️ <b>আমাদের ক্যাটাগরি:</b><br>" + cats +
-            "<br><br>কোন ক্যাটাগরির পণ্য দেখতে চান? নিচের বোতামে চাপ দিন অথবা লিখে জানান।"
+    return ("📚 <b>আমাদের বইয়ের ধরন:</b><br>" + cats +
+            "<br><br>কোন ধরনের বই দেখতে চান? নিচের বোতামে চাপ দিন অথবা লিখে জানান।"
             + categories_buttons_html())
 
 @app.route("/chat", methods=["GET", "POST"])
@@ -393,8 +392,8 @@ def chat():
     elif any(t in low for t in ALL_TRIGGERS) or low in ("সব", "all"):
         shown = list(products)
         reply = product_cards_html(
-            shown, f"<b>আমাদের সব প্রোডাক্ট ({len(shown)}টি):</b><br>"
-                   "যেকোনো পণ্যের দাম জানতে মেসেজ করুন।")
+            shown, f"<b>আমাদের সব বই ({len(shown)}টি):</b><br>"
+                   "«প্রম্পটের জাদু» মেসেজে অর্ডার করা যায়, বাকি বইগুলো নিজ নিজ প্ল্যাটফর্মে পাওয়া যায়।")
     elif (any(t in low for t in LIST_TRIGGERS_BN)
           or re.search(r"\blist\b", low) or "category" in low
           or "আসসালামু আলাইকুম" in msg
@@ -406,21 +405,21 @@ def chat():
                       or p["name"].lower() in low), None)
         if found:
             shown = [found]
-            reply = product_cards_html(shown, "<b>এই পণ্যটি পেয়েছি:</b>")
+            reply = product_cards_html(shown, "<b>এই বইটি পেয়েছি:</b>")
         else:
             cat = match_category_exact(low) or match_category_contains(low)
             if cat:
                 shown = [p for p in products if p.get("category") == cat]
                 reply = product_cards_html(
-                    shown, f"<b>{cat} — {len(shown)}টি পণ্য:</b>"
-                           "<br>পছন্দের পণ্যটিতে চাপ দিলে বিস্তারিত দেখতে পাবেন। দাম জানতে মেসেজ করুন।")
+                    shown, f"<b>{cat} — {len(shown)}টি বই:</b>"
+                           "<br>পছন্দের বইটিতে চাপ দিলে বিস্তারিত দেখতে পাবেন।")
             else:
                 brand_hits = [p for p in products
                               if p.get("brand") and p["brand"].lower() in low]
                 if brand_hits:
                     shown = brand_hits
                     reply = product_cards_html(
-                        shown, f"<b>{brand_hits[0]['brand']} — {len(shown)}টি পণ্য:</b>")
+                        shown, f"<b>{brand_hits[0]['brand']} — {len(shown)}টি বই:</b>")
                 else:
                     words = [w for w in re.split(r"[^\w\u0980-\u09FF]+", low) if len(w) >= 3]
                     hits = [p for p in products
@@ -431,7 +430,7 @@ def chat():
                             shown, "<b>আপনার খোঁজের সাথে মিলেছে:</b>")
                     else:
                         reply = ("🤖 বুঝতে পারিনি — তবে সাহায্য করতে পারি! 😊<br>"
-                                 "নিচের ক্যাটাগরি থেকে বেছে নিন, অথবা পণ্যের নাম লিখুন।"
+                                 "নিচের ধরন থেকে বেছে নিন, অথবা বইয়ের নাম লিখুন।"
                                  + categories_reply())
     history.append({"time": datetime.now().isoformat(), "user": user,
                     "msg": msg, "bot": reply[:800]})
@@ -465,7 +464,7 @@ def add_order():
     return jsonify({"status":"success","order_id":oid,"invoice":pdf_rel})
 
 # ---------- Admin (simple, no login — Md asked for easy product adding) ----------
-ADMIN_IMAGES = ["ordinary-glycolic-toner.jpg","boj-glow-serum.jpg","cosrx-salicylic-cleanser.jpg","essance-pearl-whitening-cream.jpg","melanox-glutathione-tone-up-cream.jpg","arencia-vitamin-c-booster-shot.jpg","boj-dynasty-cream.jpg","sun-bears-active-protect-milk.jpg","rice-water-bright-cleanser.jpg","aestura-atobarrier-365-cream.jpg","anua-heartleaf-77-toner.jpg","holika-holika-biotin-hair-oil.jpg","medicube-kojic-turmeric-cream.jpg","mise-en-scene-perfect-serum-shampoo.jpg","beplain-mung-bean-cleansing-foam.jpg","giveaway-cash-500.jpg","our-stock.jpg","cream-pink.svg","cream-blue.svg","cream-purple.svg","cream-orange.svg","cream-gold.svg","cream-green.svg","laptop.svg","mobile.svg","accessory.svg"]
+ADMIN_IMAGES = ["prompt-er-jadu-bangla-ai-prompt-ebook-cover.jpg","bijoya-kingba-bibar-golpo-bangla-novel-cover.jpg","ai-for-freelancers-book-cover.jpg","ai-power-playbook-for-solopreneurs-book-cover.jpg","a-voice-from-the-rialto-short-story-cover.jpg","the-wednesday-pie-short-story-cover.jpg","the-shape-of-the-new-shore-short-story-cover.jpg"]
 
 @app.route("/admin")
 def admin_page():
@@ -492,6 +491,7 @@ def admin_add():
     old_s = (request.form.get("old_price") or "").strip()
     stock_s = (request.form.get("stock") or "").strip()
     category = (request.form.get("category") or "").strip()
+    link = (request.form.get("link") or "").strip()
     description = (request.form.get("description") or "").strip()
     image = (request.form.get("image") or "cream-pink.svg").strip()
     # Price/stock are OPTIONAL — blank means "ask by message" (never invent).
@@ -525,7 +525,7 @@ def admin_add():
         n += 1
     rec = {"name": name, "slug": slug, "brand": brand, "size": size,
            "price": price, "stock": stock,
-           "category": category or "অন্যান্য", "description": description, "image": image}
+           "category": category or "অন্যান্য", "description": description, "image": image, "link": link}
     if old_s and price:
         try:
             old = int(float(old_s))
